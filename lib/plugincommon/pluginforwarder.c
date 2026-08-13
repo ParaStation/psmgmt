@@ -62,6 +62,10 @@ Forwarder_Data_t *ForwarderData_new(void)
 	fw->stdOut[1] = -1;
 	fw->stdErr[0] = -1;
 	fw->stdErr[1] = -1;
+	fw->oeOut[0] = -1;
+	fw->oeOut[1] = -1;
+	fw->oeErr[0] = -1;
+	fw->oeErr[1] = -1;
 	fw->hideFWctrlMsg = true;
 	fw->hideCCError = true;
 	fw->fwChildOE = false;
@@ -395,6 +399,7 @@ static void initChild(int controlFD, Forwarder_Data_t *fw)
     for (int fd = STDERR_FILENO + 1; fd < maxFD; fd++) {
 	if (fd == fw->stdIn[0] || fd == fw->stdIn[1]
 	    || fd == fw->stdOut[1] || fd == fw->stdErr[1] ) continue;
+	if (fd == fw->oeOut[1] || fd == fw->oeErr[1] ) continue;
 	/* Close file descriptors if the pluginforwarder opened
 	 * them (see openOEpipes()). Plugins like psslurm might have
 	 * ownership otherwise and are responsible for the cleanup. */
@@ -405,17 +410,17 @@ static void initChild(int controlFD, Forwarder_Data_t *fw)
 
     if (fw->fwChildOE) {
 	/* redirect stdout */
-	if (dup2(fw->stdOut[1], STDOUT_FILENO) == -1) {
-	    pluginfwarn(errno, "dup2(%i) failed", fw->stdOut[1]);
+	if (dup2(fw->oeOut[1], STDOUT_FILENO) == -1) {
+	    pluginfwarn(errno, "dup2(%i) failed", fw->oeOut[1]);
 	    exit(1);
 	}
-	close(fw->stdOut[1]);
+	close(fw->oeOut[1]);
 	/* redirect stderr */
-	if (dup2(fw->stdErr[1], STDERR_FILENO) == -1) {
-	    pluginfwarn(errno, "dup2(%i) failed", fw->stdErr[1]);
+	if (dup2(fw->oeErr[1], STDERR_FILENO) == -1) {
+	    pluginfwarn(errno, "dup2(%i) failed", fw->oeErr[1]);
 	    exit(1);
 	}
-	close(fw->stdErr[1]);
+	close(fw->oeErr[1]);
     }
 
     /* restore signal handler */
@@ -613,6 +618,9 @@ static int handleChildOE(int fd, void *info)
     if (size <= 0) {
 	Selector_remove(fd);
 	close(fd);
+	/* prepare for a potential next round with fwChildOE == true */
+	if (fd == fw->oeOut[0]) fw->oeOut[0] = -1;
+	if (fd == fw->oeErr[0]) fw->oeErr[0] = -1;
 	return 0;
     }
     buf[size] = '\0';
@@ -624,7 +632,7 @@ static int handleChildOE(int fd, void *info)
 	    .dest = PSC_getTID(-1,0),
 	    .sender = PSC_getMyTID(),
 	    .len = 0, },
-	.type = (fd == fw->stdOut[0] ? PLGN_STDOUT : PLGN_STDERR) };
+	.type = (fd == fw->oeOut[0] ? PLGN_STDOUT : PLGN_STDERR) };
     /* Add data chunk including its length mimicking addString */
     uint32_t len = htonl(PSP_strLen(buf));
     PSP_putTypedMsgBuf(&msg, "len", &len, sizeof(len));
@@ -637,39 +645,37 @@ static int handleChildOE(int fd, void *info)
 
 static void monitorOEpipes(Forwarder_Data_t *fw)
 {
-    close(fw->stdOut[1]);
-    if (Selector_register(fw->stdOut[0], handleChildOE, fw) <0) {
-	pluginflog("failed to register fd %i\n", fw->stdOut[0]);
+    close(fw->oeOut[1]);
+    if (Selector_register(fw->oeOut[0], handleChildOE, fw) < 0) {
+	pluginflog("failed to register fd %i\n", fw->oeOut[0]);
     }
 
-    close(fw->stdErr[1]);
-    if (Selector_register(fw->stdErr[0], handleChildOE, fw) <0) {
-	pluginflog("failed to register fd %i\n", fw->stdErr[0]);
+    close(fw->oeErr[1]);
+    if (Selector_register(fw->oeErr[0], handleChildOE, fw) < 0) {
+	pluginflog("failed to register fd %i\n", fw->oeErr[0]);
     }
 }
 
 static bool openOEpipes(Forwarder_Data_t *fw)
 {
-    if (fw->stdOut[0] != -1) {
-	if (Selector_isRegistered(fw->stdOut[0])) Selector_remove(fw->stdOut[0]);
-	close(fw->stdOut[0]);
-	close(fw->stdOut[1]);
+    if (fw->oeOut[0] != -1) {
+	if (Selector_isRegistered(fw->oeOut[0])) Selector_remove(fw->oeOut[0]);
+	close(fw->oeOut[0]);
     }
-    if (fw->stdErr[0] != -1) {
-	if (Selector_isRegistered(fw->stdErr[0])) Selector_remove(fw->stdErr[0]);
-	close(fw->stdErr[0]);
-	close(fw->stdErr[1]);
+    if (fw->oeErr[0] != -1) {
+	if (Selector_isRegistered(fw->oeErr[0])) Selector_remove(fw->oeErr[0]);
+	close(fw->oeErr[0]);
     }
 
     /* stdout */
-    if (pipe(fw->stdOut) == -1) {
+    if (pipe(fw->oeOut) == -1) {
 	pluginfwarn(errno, "pipe(stdout) for job %s", fw->jobID);
 	return false;
     }
     /* stderr */
-    if (pipe(fw->stdErr) == -1) {
+    if (pipe(fw->oeErr) == -1) {
 	pluginfwarn(errno, "pipe(stderr) for job %s", fw->jobID);
-	/* no need to cleanup fw->stdOut file descriptors, we exit() anyhow */
+	/* no need to cleanup fw->oeOut file descriptors, we exit() anyhow */
 	return false;
     }
     return true;
