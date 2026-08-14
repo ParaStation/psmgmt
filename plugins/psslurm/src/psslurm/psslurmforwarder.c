@@ -968,11 +968,11 @@ static void setupStepIO(Forwarder_Data_t *fwdata, Step_t *step)
 	close(fwdata->stdOut[0]);
     } else {
 	if (dup2(fwdata->stdOut[1], STDOUT_FILENO) == -1) {
-	    fwarn(errno, "dup2(%u/stdout)", fwdata->stdOut[0]);
+	    fwarn(errno, "dup2(%u/stdout)", fwdata->stdOut[1]);
 	    exit(1);
 	}
 	if (dup2(fwdata->stdErr[1], STDERR_FILENO) == -1) {
-	    fwarn(errno, "dup2(%u/stderr)", fwdata->stdErr[0]);
+	    fwarn(errno, "dup2(%u/stderr)", fwdata->stdErr[1]);
 	    exit(1);
 	}
 	if (step->stdInRank == -1 && step->stdIn &&
