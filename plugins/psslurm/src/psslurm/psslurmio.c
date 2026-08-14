@@ -708,18 +708,22 @@ bool IO_redirectRank(Step_t *step, int rank)
 {
     /* redirect stdin */
     if (step->stdInOpt == IO_RANK_FILE) {
-	char *ptr = IO_replaceStepSymbols(step, rank, step->stdIn);
-	char *inFile = addCwd(step->cwd, ptr);
+	char *mangledIn = IO_replaceStepSymbols(step, rank, step->stdIn);
+	char *inFile = addCwd(step->cwd, mangledIn);
+	free(mangledIn);
 
 	int fd = open(inFile, O_RDONLY);
 	if (fd == -1) {
 	    fwarn(errno, "open(%s) failed", inFile);
+	    free(inFile);
 	    return false;
 	}
 	if (dup2(fd, STDIN_FILENO) == -1) {
 	    fwarn(errno, "dup2(%s, stdin) failed", inFile);
+	    free(inFile);
 	    return false;
 	}
+	free(inFile);
 	close(fd);
     } else if (step->taskFlags & LAUNCH_PTY && rank >0) {
 	int fd = open("/dev/null", O_RDONLY);
@@ -835,7 +839,9 @@ void IO_initJobFilenames(Forwarder_Data_t *fwdata)
     if (!strlen(job->stdIn)) {
 	inFile = ustrdup("/dev/null");
     } else {
-	inFile = addCwd(job->cwd, IO_replaceJobSymbols(job, job->stdIn));
+	char *mangledIn = IO_replaceJobSymbols(job, job->stdIn);
+	inFile = addCwd(job->cwd, mangledIn);
+	free(mangledIn);
     }
     ufree(job->stdIn);
     job->stdIn = inFile;
@@ -843,18 +849,24 @@ void IO_initJobFilenames(Forwarder_Data_t *fwdata)
     /* stdout */
     char *outFile;
     if (strlen(job->stdOut)) {
-	outFile = addCwd(job->cwd, IO_replaceJobSymbols(job, job->stdOut));
+	char *mangledOut = IO_replaceJobSymbols(job, job->stdOut);
+	outFile = addCwd(job->cwd, mangledOut);
+	free(mangledOut);
     } else {
 	char *defOutName = (job->arrayTaskId != NO_VAL) ?
-			    "slurm-%A_%a.out" : "slurm-%j.out";
-	outFile = addCwd(job->cwd, IO_replaceJobSymbols(job, defOutName));
+	    "slurm-%A_%a.out" : "slurm-%j.out";
+	char *mangledOut = IO_replaceJobSymbols(job, defOutName);
+	outFile = addCwd(job->cwd, mangledOut);
+	free(mangledOut);
     }
     ufree(job->stdOut);
     job->stdOut = outFile;
 
     /* stderr */
     if (strlen(job->stdErr)) {
-	char *errFile = addCwd(job->cwd, IO_replaceJobSymbols(job,job->stdErr));
+	char *mangledErr = IO_replaceJobSymbols(job, job->stdErr);
+	char *errFile = addCwd(job->cwd, mangledErr);
+	free(mangledErr);
 	ufree(job->stdErr);
 	job->stdErr = errFile;
      }
@@ -943,15 +955,16 @@ int IO_openJobIOfiles(Forwarder_Data_t *fwdata)
 
 void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 {
-    char *outFile = NULL, *errFile = NULL, *inFile;
+    char *outFile = NULL;
     int32_t myNodeID = step->localNodeId;
     int flags = getAppendFlags(step->appendMode);
 
     /* stdout */
     if (step->stdOutOpt == IO_NODE_FILE ||
 	(!myNodeID && step->stdOutOpt == IO_GLOBAL_FILE)) {
-	outFile = addCwd(step->cwd,
-			 IO_replaceStepSymbols(step, 0, step->stdOut));
+	char *mangledOut = IO_replaceStepSymbols(step, 0, step->stdOut);
+	outFile = addCwd(step->cwd, mangledOut);
+	free(mangledOut);
 
 	fwdata->stdOut[0] = -1;
 	fwdata->stdOut[1] = openCreate(outFile, flags, ioMode, step->uid,
@@ -968,9 +981,11 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 			       * sizeof(*step->outFDs));
 
 	for (uint32_t i = 0; i < step->globalTaskIdsLen[myNodeID]; i++) {
-	    outFile = addCwd(step->cwd, IO_replaceStepSymbols(step,
-			     step->globalTaskIds[myNodeID][i],
-			     step->stdOut));
+	    char *mangledOut =
+		IO_replaceStepSymbols(step, step->globalTaskIds[myNodeID][i],
+				      step->stdOut);
+	    outFile = addCwd(step->cwd, mangledOut);
+	    free(mangledOut);
 
 	    step->outFDs[i] = openCreate(outFile, flags, ioMode, step->uid,
 					 step->gid);
@@ -979,14 +994,17 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 	    }
 	    fdbg(PSSLURM_LOG_IO, "outfile '%s' fd %i\n",
 		 outFile, fwdata->stdOut[1]);
+	    free(outFile);
+	    outFile = NULL;
 	}
     }
 
     /* stderr */
     if (step->stdErrOpt == IO_NODE_FILE ||
 	(!myNodeID && step->stdErrOpt == IO_GLOBAL_FILE)) {
-	errFile = addCwd(step->cwd,
-			 IO_replaceStepSymbols(step, 0, step->stdErr));
+	char *mangledErr = IO_replaceStepSymbols(step, 0, step->stdErr);
+	char *errFile = addCwd(step->cwd, mangledErr);
+	free(mangledErr);
 
 	fwdata->stdErr[0] = -1;
 	if (outFile && !strcmp(outFile, errFile)) {
@@ -999,16 +1017,18 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 	    }
 	}
 	fdbg(PSSLURM_LOG_IO, "errfile '%s' fd %i\n", errFile, fwdata->stdErr[1]);
-
+	free(errFile);
     } else if (step->stdErrOpt == IO_RANK_FILE) {
 	/* open separate files for all ranks */
 	step->errFDs = umalloc(step->globalTaskIdsLen[myNodeID]
 			       * sizeof(*step->errFDs));
 
 	for (uint32_t i = 0; i < step->globalTaskIdsLen[myNodeID]; i++) {
-	    errFile = addCwd(step->cwd, IO_replaceStepSymbols(step,
-			     step->globalTaskIds[myNodeID][i],
-			     step->stdErr));
+	    char *mangledErr =
+		IO_replaceStepSymbols(step, step->globalTaskIds[myNodeID][i],
+				      step->stdErr);
+	    char *errFile = addCwd(step->cwd, mangledErr);
+	    free(mangledErr);
 
 	    step->errFDs[i] = openCreate(errFile, flags, ioMode, step->uid,
 					 step->gid);
@@ -1017,12 +1037,16 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 	    }
 	    fdbg(PSSLURM_LOG_IO, "errfile '%s' fd %i\n", errFile,
 		 fwdata->stdErr[1]);
+	    free(errFile);
 	}
     }
+    free(outFile);
 
     /* stdin */
     if (step->stdInRank == -1 && step->stdIn && strlen(step->stdIn) > 0) {
-	inFile = addCwd(step->cwd, IO_replaceStepSymbols(step, 0, step->stdIn));
+	char *mangledIn = IO_replaceStepSymbols(step, 0, step->stdIn);
+	char *inFile = addCwd(step->cwd, mangledIn);
+	free(mangledIn);
 
 	fwdata->stdIn[1] = -1;
 	fwdata->stdIn[0] = open(inFile, O_RDONLY);
@@ -1030,6 +1054,7 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 	    fwarn(errno, "open stdin '%s' failed", inFile);
 	}
 	fdbg(PSSLURM_LOG_IO, "infile '%s' fd %i\n", inFile, fwdata->stdIn[0]);
+	free(inFile);
     }
 }
 

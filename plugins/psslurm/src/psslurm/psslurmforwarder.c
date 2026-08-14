@@ -439,6 +439,7 @@ static void fwExecBatchJob(Forwarder_Data_t *fwdata, int rerun)
     char *cwd = job->cwd;
     if (getConfValueI(Config, "CWD_PATTERN") == 1) {
 	cwd = IO_replaceJobSymbols(job, job->cwd);
+	// this is within a pluginforwarder, thus, forget about cwd cleaup
     }
     if (!switchUser(job->username, job->uid, job->gid)) {
 	flog("switching to user %s for job %u failed\n", job->username,
@@ -1060,9 +1061,9 @@ strv_t buildStartArgv(Forwarder_Data_t *fwData, pmi_type_t pmiType)
     if (step->taskFlags & LAUNCH_MULTI_PROG) {
 	setupArgsFromMultiProg(step, fwData, argV);
     } else {
-	char *cwd = step->cwd;
+	char *cwd = step->cwd, *mangledCwd = NULL;
 	if (getConfValueI(Config, "CWD_PATTERN") == 1) {
-	    cwd = IO_replaceStepSymbols(step, 0, step->cwd);
+	    cwd = mangledCwd = IO_replaceStepSymbols(step, 0, step->cwd);
 	}
 	char *pwd = envGet(step->env, "PWD");
 	if (pwd) {
@@ -1075,6 +1076,7 @@ strv_t buildStartArgv(Forwarder_Data_t *fwData, pmi_type_t pmiType)
 	}
 	strvAdd(argV, "--gwdir");
 	strvAdd(argV, cwd);
+	ufree(mangledCwd);
 
 	if (step->packStepCount == 1) {
 	    /* number of processes */
@@ -1166,6 +1168,7 @@ static void fwExecStep(Forwarder_Data_t *fwdata, int rerun)
     char *cwd = step->cwd;
     if (getConfValueI(Config, "CWD_PATTERN") == 1) {
 	cwd = IO_replaceStepSymbols(step, 0, step->cwd);
+	// this is within a pluginforwarder, thus, forget about cwd cleaup
     }
 
     char *pwd = envGet(step->env, "PWD");
