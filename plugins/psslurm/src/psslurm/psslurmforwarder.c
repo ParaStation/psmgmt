@@ -923,12 +923,9 @@ static void initX11Forward(Step_t *step)
 
 static void setupStepIO(Forwarder_Data_t *fwdata, Step_t *step)
 {
-    char *tty_name, *cols = NULL, *rows = NULL;
-    struct winsize ws;
-
     if (step->taskFlags & LAUNCH_PTY) {
 	/* setup PTY */
-	tty_name = ttyname(fwdata->stdOut[0]);
+	char *tty_name = ttyname(fwdata->stdOut[0]);
 	close(fwdata->stdOut[1]);
 
 	if (!PSID_ptySetOwner(step->uid, step->gid, tty_name)) {
@@ -940,10 +937,11 @@ static void setupStepIO(Forwarder_Data_t *fwdata, Step_t *step)
 	    exit(1);
 	}
 
-	cols = envGet(step->env, "SLURM_PTY_WIN_COL");
-	rows = envGet(step->env, "SLURM_PTY_WIN_ROW");
+	char *cols = envGet(step->env, "SLURM_PTY_WIN_COL");
+	char *rows = envGet(step->env, "SLURM_PTY_WIN_ROW");
 
 	if (cols && rows) {
+	    struct winsize ws;
 	    ws.ws_col = atoi(cols);
 	    ws.ws_row = atoi(rows);
 	    if (ioctl(fwdata->stdOut[0], TIOCSWINSZ, &ws)) {

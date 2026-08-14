@@ -237,7 +237,6 @@ static int getWidth(int32_t num)
 static void writeLabelIOmsg(Forwarder_Data_t *fwdata, char *msg,
 			    uint32_t msgLen, uint32_t grank, uint8_t type,
 			    uint32_t lrank)
-
 {
     Step_t *step = fwdata->userData;
 
