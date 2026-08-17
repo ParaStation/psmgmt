@@ -399,7 +399,7 @@ static void initChild(int controlFD, Forwarder_Data_t *fw)
     for (int fd = STDERR_FILENO + 1; fd < maxFD; fd++) {
 	/* keep children sides */
 	if (fd == fw->oeOut[1] || fd == fw->oeErr[1] ) continue;
-	if (fd == fw->plgIn[0] || fd == fw->plgIn[1]) continue; // @todo
+	if (fd == fw->plgIn[0]) continue;
 	if (fd == fw->plgOut[1] || fd == fw->plgErr[1] ) continue;
 	close(fd);
     }

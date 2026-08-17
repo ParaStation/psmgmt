@@ -971,12 +971,11 @@ static void setupStepFwIO(Forwarder_Data_t *fwdata, Step_t *step)
 	    fwarn(errno, "dup2(%u/stdout)", fwdata->plgOut[1]);
 	    exit(1);
 	}
-	close(fwdata->plgOut[1]);
-
 	if (dup2(fwdata->plgErr[1], STDERR_FILENO) == -1) {
 	    fwarn(errno, "dup2(%u/stderr)", fwdata->plgErr[1]);
 	    exit(1);
 	}
+	close(fwdata->plgOut[1]); // close this late (might be == plgErr[1])
 	close(fwdata->plgErr[1]);
 
 	if (step->stdInRank == -1 && step->stdIn && strlen(step->stdIn) > 0) {

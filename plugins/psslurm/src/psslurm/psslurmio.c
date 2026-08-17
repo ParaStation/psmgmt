@@ -681,19 +681,16 @@ static char *addCwd(char *cwd, char *path)
 void IO_redirectJob(Forwarder_Data_t *fwdata, Job_t *job)
 {
     /* stdout */
-    close(fwdata->plgOut[0]);
     if (dup2(fwdata->plgOut[1], STDOUT_FILENO) == -1) {
 	fwarn(errno, "dup2(%i)", fwdata->plgOut[1]);
 	exit(1);
     }
-    close(fwdata->plgOut[1]);
-
     /* stderr */
-    close(fwdata->plgErr[0]);
     if (dup2(fwdata->plgErr[1], STDERR_FILENO) == -1) {
 	fwarn(errno, "dup2(%i)", fwdata->plgErr[1]);
 	exit(1);
     }
+    close(fwdata->plgOut[1]);  // close this late (might be == plgErr[1])
     close(fwdata->plgErr[1]);
 
     /* stdin */
