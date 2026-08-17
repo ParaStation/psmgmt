@@ -922,7 +922,7 @@ static void initX11Forward(Step_t *step)
     }
 }
 
-static void setupStepIO(Forwarder_Data_t *fwdata, Step_t *step)
+static void setupStepFwIO(Forwarder_Data_t *fwdata, Step_t *step)
 {
     if (step->taskFlags & LAUNCH_PTY) {
 	/* setup PTY */
@@ -1151,7 +1151,7 @@ static void fwExecStep(Forwarder_Data_t *fwdata, int rerun)
     if (pamserviceOpenSession) pamserviceOpenSession(step->username);
 
     /* setup standard I/O and PTY for step forwarder */
-    setupStepIO(fwdata, step);
+    setupStepFwIO(fwdata, step);
 
     /* set RLimits from configuration */
     setDefaultRlimits();
