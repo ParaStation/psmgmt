@@ -725,7 +725,7 @@ bool IO_redirectRank(Step_t *step, int rank)
 	}
 	free(inFile);
 	close(fd);
-    } else if (step->taskFlags & LAUNCH_PTY && rank >0) {
+    } else if (step->taskFlags & LAUNCH_PTY && rank > 0) {
 	int fd = open("/dev/null", O_RDONLY);
 	if (fd == -1) {
 	    fwarn(errno, "open(/dev/null) failed");

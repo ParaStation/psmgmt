@@ -1228,7 +1228,7 @@ static void fwExecStep(Forwarder_Data_t *fwdata, int rerun)
     exit(err);
 }
 
-/* HACK HACK HACK this must be called eary before other messages appear */
+/* HACK HACK HACK this must be called early before other messages appear */
 static int getNextServiceRank(Forwarder_Data_t *fwData)
 {
     /* get next service rank from logger */
