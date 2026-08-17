@@ -994,8 +994,8 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 	    if (step->outFDs[i] == -1) {
 		fwarn(errno, "open stdout '%s' failed", outFile);
 	    }
-	    fdbg(PSSLURM_LOG_IO, "outfile '%s' fd %i\n",
-		 outFile, fwdata->plgOut[1]);
+	    fdbg(PSSLURM_LOG_IO, "outfile '%s' fd %i\n", outFile,
+		 step->outFDs[i]);
 	    free(outFile);
 	    outFile = NULL;
 	}
@@ -1038,7 +1038,7 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 		fwarn(errno, "open stderr '%s' failed", errFile);
 	    }
 	    fdbg(PSSLURM_LOG_IO, "errfile '%s' fd %i\n", errFile,
-		 fwdata->plgErr[1]);
+		 step->errFDs[i]);
 	    free(errFile);
 	}
     }
