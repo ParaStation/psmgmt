@@ -1497,6 +1497,7 @@ static int stepForwarderLoop(Forwarder_Data_t *fwdata)
 	}
 
 	/* close child side file descriptors */
+	// @todo what about IO_SRUN_RANK ?
 	if (step->stdOutOpt == IO_SRUN) close(fwdata->plgOut[1]);
 	if (step->stdErrOpt == IO_SRUN) close(fwdata->plgErr[1]);
 	close(fwdata->plgIn[0]);

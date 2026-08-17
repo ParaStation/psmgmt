@@ -763,9 +763,12 @@ bool IO_openJobPipes(Forwarder_Data_t *fwdata)
 
 void IO_openStepPipes(Forwarder_Data_t *fwdata, Step_t *step)
 {
-    /* stdout */
+    /* stdout
+     *
+     * mpiexec I/O is dupped directly to the output files when using
+     * IO_NODE_FILE or IO_GLOBAL_FILE. IO_RANK_FILE will write one file per rank
+     * so additional pipes are needed for mpiexec (see IO_redirectStep()) */
     if (step->stdOutOpt != IO_NODE_FILE && step->stdOutOpt != IO_GLOBAL_FILE) {
-	// @todo what about IO_RANK_FILE ?
 	if (pipe(fwdata->plgOut) == -1) {
 	    fwarn(errno, "create stdout pipe failed");
 	    return;
@@ -774,9 +777,12 @@ void IO_openStepPipes(Forwarder_Data_t *fwdata, Step_t *step)
 	     fwdata->plgOut[0], fwdata->plgOut[1]);
     }
 
-    /* stderr */
+    /* stderr
+     *
+     * mpiexec I/O is dupped directly to the output files when using
+     * IO_NODE_FILE or IO_GLOBAL_FILE. IO_RANK_FILE will write one file per rank
+     * so additional pipes are needed for mpiexec (see IO_redirectStep()) */
     if (step->stdErrOpt != IO_NODE_FILE && step->stdErrOpt != IO_GLOBAL_FILE) {
-	// @todo what about IO_RANK_FILE ?
 	if (pipe(fwdata->plgErr) == -1) {
 	    fwarn(errno, "create stderr pipe failed");
 	    return;
