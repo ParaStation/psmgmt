@@ -1491,7 +1491,7 @@ static int handleSrunPTYMsg(int sock, void *data)
 	.ws_xpixel = 0, // unused
 	.ws_ypixel = 0, // unused
     };
-    if (ioctl(step->fwdata->stdOut[1], TIOCSWINSZ, &ws)) {
+    if (ioctl(step->fwdata->plgOut[1], TIOCSWINSZ, &ws)) {
 	fwarn(errno, "ioctl(TIOCSWINSZ)");
     }
     return 0;
@@ -1591,7 +1591,7 @@ int handleSrunIOMsg(int sock, void *stepPtr)
 	goto ERROR;
     }
     bool pty = step->taskFlags & LAUNCH_PTY;
-    int fd = pty ? step->fwdata->stdOut[1] : step->fwdata->stdIn[1];
+    int fd = pty ? step->fwdata->plgOut[1] : step->fwdata->plgIn[1];
     uint32_t myTaskIdsLen = step->globalTaskIdsLen[step->localNodeId];
     uint32_t *myTaskIds = step->globalTaskIds[step->localNodeId];
 

@@ -72,13 +72,16 @@ typedef struct __fwData__ {
     FW_RC_Types_t rcType;  /**< type of return code from forwarder hook (only
 			    * available in cb) */
     int32_t rcCode;	   /**< return code of hooks (only available in cb) */
-    int stdIn[2];          /**< stdIn provided to forwarder's child */
-    int stdOut[2];         /**< stdOut provided to forwarder's child */
-    int stdErr[2];         /**< stdErr provided to forwarder's child */
     int oeOut[2];          /**< fd pair utilized by fwChildOE on child stdout
-			    * [0] is forwarder side, [1] is client side */
+			    * [0] is forwarder side, [1] is child side */
     int oeErr[2];          /**< fd pair utilized by fwChildOE on child stderr
-			    * [0] is forwarder side, [1] is client side */
+			    * [0] is forwarder side, [1] is child side */
+    int plgIn[2];          /**< fd pair utilized by plugin for child stdin
+			    * [0] is child side, [1] is forwarder side */
+    int plgOut[2];         /**< fd pair utilized by plugin for child stdout/tty
+			    * [0] is forwarder side, [1] is child side */
+    int plgErr[2];         /**< fd pair utilized by plugin for child stderr
+			    * [0] is forwarder side, [1] is child side */
     bool hideFWctrlMsg;	   /**< hide internal forwarder control messages
 			    * from handleMthrMsg() and handleFwMsg() hooks.
 			    * Defaults to true. */

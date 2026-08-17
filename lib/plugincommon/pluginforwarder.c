@@ -56,16 +56,16 @@ Forwarder_Data_t *ForwarderData_new(void)
 	fw->loggerTid = -1;
 	fw->rank = -1;
 	fw->exitRcvd = false;
-	fw->stdIn[0] = -1;
-	fw->stdIn[1] = -1;
-	fw->stdOut[0] = -1;
-	fw->stdOut[1] = -1;
-	fw->stdErr[0] = -1;
-	fw->stdErr[1] = -1;
 	fw->oeOut[0] = -1;
 	fw->oeOut[1] = -1;
 	fw->oeErr[0] = -1;
 	fw->oeErr[1] = -1;
+	fw->plgIn[0] = -1;
+	fw->plgIn[1] = -1;
+	fw->plgOut[0] = -1;
+	fw->plgOut[1] = -1;
+	fw->plgErr[0] = -1;
+	fw->plgErr[1] = -1;
 	fw->hideFWctrlMsg = true;
 	fw->hideCCError = true;
 	fw->fwChildOE = false;
@@ -397,14 +397,11 @@ static void initChild(int controlFD, Forwarder_Data_t *fw)
     /* close all fd, except the ones we still require */
     long maxFD = sysconf(_SC_OPEN_MAX);
     for (int fd = STDERR_FILENO + 1; fd < maxFD; fd++) {
-	if (fd == fw->stdIn[0] || fd == fw->stdIn[1]
-	    || fd == fw->stdOut[1] || fd == fw->stdErr[1] ) continue;
+	/* keep children sides */
 	if (fd == fw->oeOut[1] || fd == fw->oeErr[1] ) continue;
-	/* Close file descriptors if the pluginforwarder opened
-	 * them (see openOEpipes()). Plugins like psslurm might have
-	 * ownership otherwise and are responsible for the cleanup. */
-	if (!fw->fwChildOE
-	    && (fd == fw->stdOut[0] || fd == fw->stdErr[0])) continue;
+	if (fd == fw->plgIn[0] || fd == fw->plgIn[1]) continue; // @todo
+	if (fd == fw->plgOut[1] || fd == fw->plgErr[1] ) continue;
+	if (fd == fw->plgOut[0] || fd == fw->plgErr[0]) continue; // @todo
 	close(fd);
     }
 

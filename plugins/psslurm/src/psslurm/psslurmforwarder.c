@@ -926,14 +926,14 @@ static void setupStepIO(Forwarder_Data_t *fwdata, Step_t *step)
 {
     if (step->taskFlags & LAUNCH_PTY) {
 	/* setup PTY */
-	char *tty_name = ttyname(fwdata->stdOut[0]);
-	close(fwdata->stdOut[1]);
+	char *tty_name = ttyname(fwdata->plgOut[0]);
+	close(fwdata->plgOut[1]);
 
 	if (!PSID_ptySetOwner(step->uid, step->gid, tty_name)) {
 	    flog("setting pty owner failed\n");
 	    exit(1);
 	}
-	if (!PSID_makeControllingTTY(&fwdata->stdOut[0], true)) {
+	if (!PSID_makeControllingTTY(&fwdata->plgOut[0], true)) {
 	    flog("initialize controlling tty failed\n");
 	    exit(1);
 	}
@@ -945,41 +945,44 @@ static void setupStepIO(Forwarder_Data_t *fwdata, Step_t *step)
 	    struct winsize ws;
 	    ws.ws_col = atoi(cols);
 	    ws.ws_row = atoi(rows);
-	    if (ioctl(fwdata->stdOut[0], TIOCSWINSZ, &ws)) {
+	    if (ioctl(fwdata->plgOut[0], TIOCSWINSZ, &ws)) {
 		fwarn(errno, "ioctl(TIOCSWINSZ, %s:%s)", cols, rows);
 		exit(1);
 	    }
 	}
 
 	/* redirect stdout/stderr/stdin to PTY */
-	if (dup2(fwdata->stdOut[0], STDOUT_FILENO) == -1) {
-	    fwarn(errno, "dup2(%u/stdout)", fwdata->stdOut[0]);
+	if (dup2(fwdata->plgOut[0], STDOUT_FILENO) == -1) {
+	    fwarn(errno, "dup2(%u/stdout)", fwdata->plgOut[0]);
 	    exit(1);
 	}
-	if (dup2(fwdata->stdOut[0], STDERR_FILENO) == -1) {
-	    fwarn(errno, "dup2(%u/stderr)", fwdata->stdOut[0]);
+	if (dup2(fwdata->plgOut[0], STDERR_FILENO) == -1) {
+	    fwarn(errno, "dup2(%u/stderr)", fwdata->plgOut[0]);
 	    exit(1);
 	}
-	if (dup2(fwdata->stdOut[0], STDIN_FILENO) == -1) {
-	    fwarn(errno, "dup2(%u/stdin)", fwdata->stdOut[0]);
+	if (dup2(fwdata->plgOut[0], STDIN_FILENO) == -1) {
+	    fwarn(errno, "dup2(%u/stdin)", fwdata->plgOut[0]);
 	    exit(1);
 	}
 
 	/* after redirection it is save to close PTY connected fd */
-	close(fwdata->stdOut[0]);
+	close(fwdata->plgOut[0]);
     } else {
-	if (dup2(fwdata->stdOut[1], STDOUT_FILENO) == -1) {
-	    fwarn(errno, "dup2(%u/stdout)", fwdata->stdOut[1]);
+	if (dup2(fwdata->plgOut[1], STDOUT_FILENO) == -1) {
+	    fwarn(errno, "dup2(%u/stdout)", fwdata->plgOut[1]);
 	    exit(1);
 	}
-	if (dup2(fwdata->stdErr[1], STDERR_FILENO) == -1) {
-	    fwarn(errno, "dup2(%u/stderr)", fwdata->stdErr[1]);
-	    exit(1);
-	}
-	if (step->stdInRank == -1 && step->stdIn &&
-	   strlen(step->stdIn) > 0) {
-	    /* input is redirected from file and not connected to psidfw! */
+	close(fwdata->plgOut[1]);
 
+	if (dup2(fwdata->plgErr[1], STDERR_FILENO) == -1) {
+	    fwarn(errno, "dup2(%u/stderr)", fwdata->plgErr[1]);
+	    exit(1);
+	}
+	close(fwdata->plgErr[1]);
+
+	if (step->stdInRank == -1 && step->stdIn && strlen(step->stdIn) > 0) {
+	    /* input is redirected from file and not connected to psidfw */
+	    /* thus, no specific input for step forwarder */
 	    int fd = open("/dev/null", O_RDONLY);
 	    if (fd == -1) {
 		fwarn(errno, "open(/dev/null)");
@@ -989,20 +992,14 @@ static void setupStepIO(Forwarder_Data_t *fwdata, Step_t *step)
 		fwarn(errno, "dup2(%i=/dev/null)", fd);
 		exit(1);
 	    }
+	    close(fd);
 	} else {
-	    if (dup2(fwdata->stdIn[0], STDIN_FILENO) == -1) {
-		fwarn(errno, "dup2(%u/stdin)", fwdata->stdIn[0]);
+	    if (dup2(fwdata->plgIn[0], STDIN_FILENO) == -1) {
+		fwarn(errno, "dup2(%u/stdin)", fwdata->plgIn[0]);
 		exit(1);
 	    }
 	}
-
-	/* close obsolete fds */
-	close(fwdata->stdIn[0]);
-	close(fwdata->stdOut[0]);
-	close(fwdata->stdErr[0]);
-	close(fwdata->stdIn[1]);
-	close(fwdata->stdOut[1]);
-	close(fwdata->stdErr[1]);
+	close(fwdata->plgIn[0]);
     }
 }
 
@@ -1153,7 +1150,7 @@ static void fwExecStep(Forwarder_Data_t *fwdata, int rerun)
 
     if (pamserviceOpenSession) pamserviceOpenSession(step->username);
 
-    /* setup standard I/O and PTY */
+    /* setup standard I/O and PTY for step forwarder */
     setupStepIO(fwdata, step);
 
     /* set RLimits from configuration */
@@ -1450,7 +1447,7 @@ static int stepForwarderInit(Forwarder_Data_t *fwdata)
     /* open stderr/stdout/stdin fds */
     if (step->taskFlags & LAUNCH_PTY) {
 	/* open PTY */
-	if (openpty(&fwdata->stdOut[1], &fwdata->stdOut[0],
+	if (openpty(&fwdata->plgOut[1], &fwdata->plgOut[0],
 		    NULL, NULL, NULL) == -1) {
 	    fwarn(errno, "openpty()");
 	    return ESLURMD_IO_ERROR;
@@ -1491,19 +1488,20 @@ static int stepForwarderLoop(Forwarder_Data_t *fwdata)
 	    return ESLURMD_IO_ERROR;
 	}
 
-	Selector_register(fwdata->stdOut[1], handleUserOE, fwdata);
-	close(fwdata->stdOut[0]);
+	Selector_register(fwdata->plgOut[1], handleUserOE, fwdata);
+	close(fwdata->plgOut[0]);
     } else {
-	if (fwdata->stdOut[0] > -1) {
-	    Selector_register(fwdata->stdOut[0], handleUserOE, fwdata);
+	if (fwdata->plgOut[0] > -1) {
+	    Selector_register(fwdata->plgOut[0], handleUserOE, fwdata);
 	}
-	if (fwdata->stdErr[0] > -1) {
-	    Selector_register(fwdata->stdErr[0], handleUserOE, fwdata);
+	if (fwdata->plgErr[0] > -1) {
+	    Selector_register(fwdata->plgErr[0], handleUserOE, fwdata);
 	}
 
-	if (step->stdOutOpt == IO_SRUN) close(fwdata->stdOut[1]);
-	if (step->stdErrOpt == IO_SRUN) close(fwdata->stdErr[1]);
-	close(fwdata->stdIn[0]);
+	/* close child side file descriptors */
+	if (step->stdOutOpt == IO_SRUN) close(fwdata->plgOut[1]);
+	if (step->stdErrOpt == IO_SRUN) close(fwdata->plgErr[1]);
+	close(fwdata->plgIn[0]);
     }
 
     /* print queued messages if any */
@@ -1659,22 +1657,22 @@ static int handleJobLoop(Forwarder_Data_t *fwdata)
     Job_t *job = fwdata->userData;
 
     /* enable stdout/stderr I/O and close parents write side */
-    Selector_register(fwdata->stdOut[0], IO_forwardJobData, fwdata);
-    if (fwdata->stdOut[1] > -1) {
-	close(fwdata->stdOut[1]);
-	fwdata->stdOut[1] = -1;
+    Selector_register(fwdata->plgOut[0], IO_forwardJobData, fwdata);
+    if (fwdata->plgOut[1] > -1) {
+	close(fwdata->plgOut[1]);
+	fwdata->plgOut[1] = -1;
     }
 
-    Selector_register(fwdata->stdErr[0], IO_forwardJobData, fwdata);
-    if (fwdata->stdErr[1] > -1) {
-	close(fwdata->stdErr[1]);
-	fwdata->stdErr[1] = -1;
+    Selector_register(fwdata->plgErr[0], IO_forwardJobData, fwdata);
+    if (fwdata->plgErr[1] > -1) {
+	close(fwdata->plgErr[1]);
+	fwdata->plgErr[1] = -1;
     }
 
     /* close jobscript stdin */
-    if (fwdata->stdIn[0] > -1) {
-	close(fwdata->stdIn[0]);
-	fwdata->stdIn[0] = -1;
+    if (fwdata->plgIn[0] > -1) {
+	close(fwdata->plgIn[0]);
+	fwdata->plgIn[0] = -1;
     }
 
     /* print queued messages if any */

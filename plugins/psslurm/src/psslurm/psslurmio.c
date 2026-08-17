@@ -203,7 +203,7 @@ static void IO_writeMsg(Forwarder_Data_t *fwdata, char *msg, uint32_t msgLen,
 
     if (type == STDOUT) {
 	if (step->stdOutOpt == IO_NODE_FILE) {
-	    PSCio_sendP(fwdata->stdOut[1], msgPtr, msgLen);
+	    PSCio_sendP(fwdata->plgOut[1], msgPtr, msgLen);
 	} else if (step->stdOutOpt == IO_RANK_FILE) {
 	    PSCio_sendP(step->outFDs[lrank], msgPtr, msgLen);
 	} else {
@@ -211,7 +211,7 @@ static void IO_writeMsg(Forwarder_Data_t *fwdata, char *msg, uint32_t msgLen,
 	}
     } else if (type == STDERR) {
 	if (step->stdErrOpt == IO_NODE_FILE) {
-	    PSCio_sendP(fwdata->stdErr[1], msgPtr, msgLen);
+	    PSCio_sendP(fwdata->plgErr[1], msgPtr, msgLen);
 	} else if (step->stdErrOpt == IO_RANK_FILE) {
 	    PSCio_sendP(step->errFDs[lrank], msgPtr, msgLen);
 	} else if (step->taskFlags & LAUNCH_PTY) {
@@ -681,27 +681,27 @@ static char *addCwd(char *cwd, char *path)
 void IO_redirectJob(Forwarder_Data_t *fwdata, Job_t *job)
 {
     /* stdout */
-    close(fwdata->stdOut[0]);
-    if (dup2(fwdata->stdOut[1], STDOUT_FILENO) == -1) {
-	fwarn(errno, "dup2(%i)", fwdata->stdOut[1]);
+    close(fwdata->plgOut[0]);
+    if (dup2(fwdata->plgOut[1], STDOUT_FILENO) == -1) {
+	fwarn(errno, "dup2(%i)", fwdata->plgOut[1]);
 	exit(1);
     }
-    close(fwdata->stdOut[1]);
+    close(fwdata->plgOut[1]);
 
     /* stderr */
-    close(fwdata->stdErr[0]);
-    if (dup2(fwdata->stdErr[1], STDERR_FILENO) == -1) {
-	fwarn(errno, "dup2(%i)", fwdata->stdErr[1]);
+    close(fwdata->plgErr[0]);
+    if (dup2(fwdata->plgErr[1], STDERR_FILENO) == -1) {
+	fwarn(errno, "dup2(%i)", fwdata->plgErr[1]);
 	exit(1);
     }
-    close(fwdata->stdErr[1]);
+    close(fwdata->plgErr[1]);
 
     /* stdin */
-    if (dup2(fwdata->stdIn[0], STDIN_FILENO) == -1) {
-	fwarn(errno, "dup2(%i) '%s' failed", fwdata->stdIn[0], job->stdIn);
+    if (dup2(fwdata->plgIn[0], STDIN_FILENO) == -1) {
+	fwarn(errno, "dup2(%i) '%s' failed", fwdata->plgIn[0], job->stdIn);
 	exit(1);
     }
-    close(fwdata->stdIn[0]);
+    close(fwdata->plgIn[0]);
 }
 
 bool IO_redirectRank(Step_t *step, int rank)
@@ -746,20 +746,20 @@ bool IO_openJobPipes(Forwarder_Data_t *fwdata)
     Job_t *job = fwdata->userData;
 
     /* stdout */
-    if (pipe(fwdata->stdOut) == -1) {
+    if (pipe(fwdata->plgOut) == -1) {
 	fwarn(errno, "open stdout pipe for job %u failed", job->hID.jobid);
 	return false;
     }
-    fdbg(PSSLURM_LOG_IO, "stdout pipe %i:%i for job %u\n", fwdata->stdOut[0],
-	 fwdata->stdOut[1], job->hID.jobid);
+    fdbg(PSSLURM_LOG_IO, "stdout pipe %i:%i for job %u\n", fwdata->plgOut[0],
+	 fwdata->plgOut[1], job->hID.jobid);
 
     /* stderr */
-    if (pipe(fwdata->stdErr) == -1) {
+    if (pipe(fwdata->plgErr) == -1) {
 	fwarn(errno, "create stderr pipe for job %u failed", job->hID.jobid);
 	return false;
     }
-    fdbg(PSSLURM_LOG_IO, "stderr pipe %i:%i for job %u\n", fwdata->stdErr[0],
-	 fwdata->stdErr[1], job->hID.jobid);
+    fdbg(PSSLURM_LOG_IO, "stderr pipe %i:%i for job %u\n", fwdata->plgErr[0],
+	 fwdata->plgErr[1], job->hID.jobid);
 
     return true;
 }
@@ -768,32 +768,34 @@ void IO_openStepPipes(Forwarder_Data_t *fwdata, Step_t *step)
 {
     /* stdout */
     if (step->stdOutOpt != IO_NODE_FILE && step->stdOutOpt != IO_GLOBAL_FILE) {
-	if (pipe(fwdata->stdOut) == -1) {
+	// @todo what about IO_RANK_FILE ?
+	if (pipe(fwdata->plgOut) == -1) {
 	    fwarn(errno, "create stdout pipe failed");
 	    return;
 	}
 	fdbg(PSSLURM_LOG_IO, "stdout pipe %i:%i\n",
-	     fwdata->stdOut[0], fwdata->stdOut[1]);
+	     fwdata->plgOut[0], fwdata->plgOut[1]);
     }
 
     /* stderr */
     if (step->stdErrOpt != IO_NODE_FILE && step->stdErrOpt != IO_GLOBAL_FILE) {
-	if (pipe(fwdata->stdErr) == -1) {
+	// @todo what about IO_RANK_FILE ?
+	if (pipe(fwdata->plgErr) == -1) {
 	    fwarn(errno, "create stderr pipe failed");
 	    return;
 	}
 	fdbg(PSSLURM_LOG_IO, "stderr pipe %i:%i\n",
-		fwdata->stdErr[0], fwdata->stdErr[1]);
+	     fwdata->plgErr[0], fwdata->plgErr[1]);
     }
 
     /* stdin */
     if (!(step->stdInRank == -1 && step->stdIn && strlen(step->stdIn) > 0)) {
-	if (pipe(fwdata->stdIn) == -1) {
+	if (pipe(fwdata->plgIn) == -1) {
 	    fwarn(errno, "create stdin pipe failed");
 	    return;
 	}
 	fdbg(PSSLURM_LOG_IO, "stdin pipe %i:%i\n",
-	     fwdata->stdIn[0], fwdata->stdIn[1]);
+	     fwdata->plgIn[0], fwdata->plgIn[1]);
     }
 }
 
@@ -813,12 +815,12 @@ int IO_forwardJobData(int sock, void *data)
 	return 0;
     }
 
-    if (sock == fwdata->stdOut[0]) {
+    if (sock == fwdata->plgOut[0]) {
 	/* write to stdout socket */
 	PSCio_sendP(job->stdOutFD, buf, size);
 	fdbg(PSSLURM_LOG_IO_VERB, "write job %u sock %u stdout msg %s\n",
 	     job->hID.jobid, sock, buf);
-    } else if (sock == fwdata->stdErr[0]) {
+    } else if (sock == fwdata->plgErr[0]) {
 	/* write to stderr socket */
 	PSCio_sendP(job->stdErrFD, buf, size);
 	fdbg(PSSLURM_LOG_IO_VERB, "write job %u sock %u stderr msg %s\n",
@@ -915,8 +917,8 @@ int IO_openJobIOfiles(Forwarder_Data_t *fwdata)
     if (fwdata->childFunc) {
 	fdbg(PSSLURM_LOG_IO, "job %u stdin file %s\n", job->hID.jobid,
 	     job->stdIn);
-	fwdata->stdIn[0] = open(job->stdIn, O_RDONLY);
-	if (fwdata->stdIn[0] == -1) {
+	fwdata->plgIn[0] = open(job->stdIn, O_RDONLY);
+	if (fwdata->plgIn[0] == -1) {
 	    fwarn(errno, "open stdin '%s' failed", job->stdIn);
 	    return -1;
 	}
@@ -927,8 +929,8 @@ int IO_openJobIOfiles(Forwarder_Data_t *fwdata)
     job->stdOutFD = openCreate(job->stdOut, flags, ioMode, job->uid, job->gid);
     if (job->stdOutFD == -1) {
 	fwarn(errno, "open stdout '%s' failed", job->stdOut);
-	close(fwdata->stdIn[0]);
-	fwdata->stdIn[0] = -1;
+	close(fwdata->plgIn[0]);
+	fwdata->plgIn[0] = -1;
 	return -1;
     }
 
@@ -942,8 +944,8 @@ int IO_openJobIOfiles(Forwarder_Data_t *fwdata)
 		  job->stdErr, job->hID.jobid);
 	    close(job->stdOutFD);
 	    job->stdOutFD = -1;
-	    close(fwdata->stdIn[0]);
-	    fwdata->stdIn[0] = -1;
+	    close(fwdata->plgIn[0]);
+	    fwdata->plgIn[0] = -1;
 	    return -1;
 	}
     } else {
@@ -966,14 +968,14 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 	outFile = addCwd(step->cwd, mangledOut);
 	free(mangledOut);
 
-	fwdata->stdOut[0] = -1;
-	fwdata->stdOut[1] = openCreate(outFile, flags, ioMode, step->uid,
+	fwdata->plgOut[0] = -1;
+	fwdata->plgOut[1] = openCreate(outFile, flags, ioMode, step->uid,
 				       step->gid);
-	if (fwdata->stdOut[1] == -1) {
+	if (fwdata->plgOut[1] == -1) {
 	    fwarn(errno, "open stdout '%s' failed", outFile);
 	}
 	fdbg(PSSLURM_LOG_IO, "opt %u outfile '%s' fd %i\n", step->stdOutOpt,
-	     outFile, fwdata->stdOut[1]);
+	     outFile, fwdata->plgOut[1]);
 
     } else if (step->stdOutOpt == IO_RANK_FILE) {
 	/* open separate files for all ranks */
@@ -993,7 +995,7 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 		fwarn(errno, "open stdout '%s' failed", outFile);
 	    }
 	    fdbg(PSSLURM_LOG_IO, "outfile '%s' fd %i\n",
-		 outFile, fwdata->stdOut[1]);
+		 outFile, fwdata->plgOut[1]);
 	    free(outFile);
 	    outFile = NULL;
 	}
@@ -1006,17 +1008,17 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 	char *errFile = addCwd(step->cwd, mangledErr);
 	free(mangledErr);
 
-	fwdata->stdErr[0] = -1;
+	fwdata->plgErr[0] = -1;
 	if (outFile && !strcmp(outFile, errFile)) {
-	    fwdata->stdErr[1] = fwdata->stdOut[1];
+	    fwdata->plgErr[1] = fwdata->plgOut[1];
 	} else {
-	    fwdata->stdErr[1] = openCreate(errFile, flags, ioMode, step->uid,
-					   step->gid);
-	    if (fwdata->stdErr[1] == -1) {
+	    fwdata->plgErr[1] = openCreate(errFile, flags, ioMode, step->uid,
+					    step->gid);
+	    if (fwdata->plgErr[1] == -1) {
 		fwarn(errno, "open stderr '%s' failed", errFile);
 	    }
 	}
-	fdbg(PSSLURM_LOG_IO, "errfile '%s' fd %i\n", errFile, fwdata->stdErr[1]);
+	fdbg(PSSLURM_LOG_IO, "errfile '%s' fd %i\n", errFile, fwdata->plgErr[1]);
 	free(errFile);
     } else if (step->stdErrOpt == IO_RANK_FILE) {
 	/* open separate files for all ranks */
@@ -1036,7 +1038,7 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 		fwarn(errno, "open stderr '%s' failed", errFile);
 	    }
 	    fdbg(PSSLURM_LOG_IO, "errfile '%s' fd %i\n", errFile,
-		 fwdata->stdErr[1]);
+		 fwdata->plgErr[1]);
 	    free(errFile);
 	}
     }
@@ -1048,12 +1050,12 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 	char *inFile = addCwd(step->cwd, mangledIn);
 	free(mangledIn);
 
-	fwdata->stdIn[1] = -1;
-	fwdata->stdIn[0] = open(inFile, O_RDONLY);
-	if (fwdata->stdIn[0] == -1) {
+	fwdata->plgIn[1] = -1;
+	fwdata->plgIn[0] = open(inFile, O_RDONLY);
+	if (fwdata->plgIn[0] == -1) {
 	    fwarn(errno, "open stdin '%s' failed", inFile);
 	}
-	fdbg(PSSLURM_LOG_IO, "infile '%s' fd %i\n", inFile, fwdata->stdIn[0]);
+	fdbg(PSSLURM_LOG_IO, "infile '%s' fd %i\n", inFile, fwdata->plgIn[0]);
 	free(inFile);
     }
 }
@@ -1065,9 +1067,9 @@ int handleUserOE(int sock, void *data)
     uint16_t type;
 
     if (step->taskFlags & LAUNCH_PTY) {
-	type = (sock == fwdata->stdOut[1]) ? SLURM_IO_STDOUT : SLURM_IO_STDERR;
+	type = (sock == fwdata->plgOut[1]) ? SLURM_IO_STDOUT : SLURM_IO_STDERR;
     } else {
-	type = (sock == fwdata->stdOut[0]) ? SLURM_IO_STDOUT : SLURM_IO_STDERR;
+	type = (sock == fwdata->plgOut[0]) ? SLURM_IO_STDOUT : SLURM_IO_STDERR;
     }
 
     static char buf[1024];
