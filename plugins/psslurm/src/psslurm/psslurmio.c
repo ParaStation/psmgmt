@@ -1064,13 +1064,8 @@ int handleUserOE(int sock, void *data)
 {
     Forwarder_Data_t *fwdata = data;
     Step_t *step = fwdata->userData;
-    uint16_t type;
-
-    if (step->taskFlags & LAUNCH_PTY) {
-	type = (sock == fwdata->plgOut[1]) ? SLURM_IO_STDOUT : SLURM_IO_STDERR;
-    } else {
-	type = (sock == fwdata->plgOut[0]) ? SLURM_IO_STDOUT : SLURM_IO_STDERR;
-    }
+    uint16_t type =
+	(sock == fwdata->plgOut[0]) ? SLURM_IO_STDOUT : SLURM_IO_STDERR;
 
     static char buf[1024];
     ssize_t size = PSCio_recvBufS(sock, buf, sizeof(buf) - 1);

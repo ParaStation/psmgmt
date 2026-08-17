@@ -401,7 +401,6 @@ static void initChild(int controlFD, Forwarder_Data_t *fw)
 	if (fd == fw->oeOut[1] || fd == fw->oeErr[1] ) continue;
 	if (fd == fw->plgIn[0] || fd == fw->plgIn[1]) continue; // @todo
 	if (fd == fw->plgOut[1] || fd == fw->plgErr[1] ) continue;
-	if (fd == fw->plgOut[0] || fd == fw->plgErr[0]) continue; // @todo
 	close(fd);
     }
 

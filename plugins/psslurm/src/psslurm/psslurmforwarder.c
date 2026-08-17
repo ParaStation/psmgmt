@@ -926,14 +926,13 @@ static void setupStepFwIO(Forwarder_Data_t *fwdata, Step_t *step)
 {
     if (step->taskFlags & LAUNCH_PTY) {
 	/* setup PTY */
-	char *tty_name = ttyname(fwdata->plgOut[0]);
-	close(fwdata->plgOut[1]);
+	char *tty_name = ttyname(fwdata->plgOut[1]);
 
 	if (!PSID_ptySetOwner(step->uid, step->gid, tty_name)) {
 	    flog("setting pty owner failed\n");
 	    exit(1);
 	}
-	if (!PSID_makeControllingTTY(&fwdata->plgOut[0], true)) {
+	if (!PSID_makeControllingTTY(&fwdata->plgOut[1], true)) {
 	    flog("initialize controlling tty failed\n");
 	    exit(1);
 	}
@@ -945,28 +944,28 @@ static void setupStepFwIO(Forwarder_Data_t *fwdata, Step_t *step)
 	    struct winsize ws;
 	    ws.ws_col = atoi(cols);
 	    ws.ws_row = atoi(rows);
-	    if (ioctl(fwdata->plgOut[0], TIOCSWINSZ, &ws)) {
+	    if (ioctl(fwdata->plgOut[1], TIOCSWINSZ, &ws)) {
 		fwarn(errno, "ioctl(TIOCSWINSZ, %s:%s)", cols, rows);
 		exit(1);
 	    }
 	}
 
 	/* redirect stdout/stderr/stdin to PTY */
-	if (dup2(fwdata->plgOut[0], STDOUT_FILENO) == -1) {
-	    fwarn(errno, "dup2(%u/stdout)", fwdata->plgOut[0]);
+	if (dup2(fwdata->plgOut[1], STDOUT_FILENO) == -1) {
+	    fwarn(errno, "dup2(%u/stdout)", fwdata->plgOut[1]);
 	    exit(1);
 	}
-	if (dup2(fwdata->plgOut[0], STDERR_FILENO) == -1) {
-	    fwarn(errno, "dup2(%u/stderr)", fwdata->plgOut[0]);
+	if (dup2(fwdata->plgOut[1], STDERR_FILENO) == -1) {
+	    fwarn(errno, "dup2(%u/stderr)", fwdata->plgOut[1]);
 	    exit(1);
 	}
-	if (dup2(fwdata->plgOut[0], STDIN_FILENO) == -1) {
-	    fwarn(errno, "dup2(%u/stdin)", fwdata->plgOut[0]);
+	if (dup2(fwdata->plgOut[1], STDIN_FILENO) == -1) {
+	    fwarn(errno, "dup2(%u/stdin)", fwdata->plgOut[1]);
 	    exit(1);
 	}
 
 	/* after redirection it is save to close PTY connected fd */
-	close(fwdata->plgOut[0]);
+	close(fwdata->plgOut[1]);
     } else {
 	if (dup2(fwdata->plgOut[1], STDOUT_FILENO) == -1) {
 	    fwarn(errno, "dup2(%u/stdout)", fwdata->plgOut[1]);
@@ -1447,7 +1446,7 @@ static int stepForwarderInit(Forwarder_Data_t *fwdata)
     /* open stderr/stdout/stdin fds */
     if (step->taskFlags & LAUNCH_PTY) {
 	/* open PTY */
-	if (openpty(&fwdata->plgOut[1], &fwdata->plgOut[0],
+	if (openpty(&fwdata->plgOut[0], &fwdata->plgOut[1],
 		    NULL, NULL, NULL) == -1) {
 	    fwarn(errno, "openpty()");
 	    return ESLURMD_IO_ERROR;
@@ -1488,8 +1487,8 @@ static int stepForwarderLoop(Forwarder_Data_t *fwdata)
 	    return ESLURMD_IO_ERROR;
 	}
 
-	Selector_register(fwdata->plgOut[1], handleUserOE, fwdata);
-	close(fwdata->plgOut[0]);
+	Selector_register(fwdata->plgOut[0], handleUserOE, fwdata);
+	close(fwdata->plgOut[1]);
     } else {
 	if (fwdata->plgOut[0] > -1) {
 	    Selector_register(fwdata->plgOut[0], handleUserOE, fwdata);
