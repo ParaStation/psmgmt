@@ -1,7 +1,7 @@
 /*
  * ParaStation
  *
- * Copyright (C) 2023-2025 ParTec AG, Munich
+ * Copyright (C) 2023-2026 ParTec AG, Munich
  *
  * This file may be distributed under the terms of the Q Public License
  * as defined in the file LICENSE.QPL included in the packaging of this
@@ -286,6 +286,7 @@ static inline void freeReqRebootNodes(Slurm_Msg_t *sMsg)
 {
     Req_Reboot_Nodes_t *req = sMsg->unpData;
     ufree(req->nodeList);
+    ufree(req->powerActionName);
     ufree(req->reason);
     ufree(req->features);
     ufree(req);
@@ -486,6 +487,7 @@ static void freeSlurmJobResources(Slurm_Job_Resources_t *jr)
     ufree(jr->coreBitmap);
     ufree(jr->coreBitmapUsed);
     ufree(jr->nodeBitmap);
+    ufree(jr->nodeRanks);
     ufree(jr->nodes);
     ufree(jr->cpuArrayValue);
     ufree(jr->cpuArrayReps);

@@ -55,6 +55,7 @@ void freeJobCred(JobCred_t *cred)
     ufree(cred->jobAliasList);
     ufree(cred->jobComment);
     ufree(cred->jobPartition);
+    ufree(cred->jobQOS);
     ufree(cred->jobReservation);
     ufree(cred->jobStderr);
     ufree(cred->jobStdin);

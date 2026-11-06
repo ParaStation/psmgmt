@@ -77,6 +77,7 @@ typedef struct {
     char *jobAliasList;
     char *jobComment;
     char *jobPartition;
+    char *jobQOS;		/**< job QOS (since 26.05, unused) */
     char *jobReservation;
     uint16_t jobRestartCount;
     char *jobStderr;
@@ -87,6 +88,7 @@ typedef struct {
     uint32_t *cpuArrayRep;
     time_t jobEndTime;		/**< job end time */
     char *jobExtra;		/**< job extra */
+    uint16_t jobExclusive;	/**< job exclusive (since 26.05, unused) */
     uint16_t jobOversubscribe;  /**< job oversubcribe */
     time_t jobStartTime;	/**< time the job started */
     char *jobLicenses;		/**< the licenses the job reserved */

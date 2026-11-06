@@ -2816,7 +2816,10 @@ bool initSlurmdProto(void)
 	pver = autoVer;
     }
 
-    if (!strncmp(pver, "25.11", 5) || !strncmp(pver, "2511", 4)) {
+    if (!strncmp(pver, "26.05", 5) || !strncmp(pver, "2605", 4)) {
+	slurmProto = SLURM_26_05_PROTO_VERSION;
+	slurmProtoStr = "26.05";
+    } else if (!strncmp(pver, "25.11", 5) || !strncmp(pver, "2511", 4)) {
 	slurmProto = SLURM_25_11_PROTO_VERSION;
 	slurmProtoStr = "25.11";
     } else if (!strncmp(pver, "25.05", 5) || !strncmp(pver, "2505", 4)) {

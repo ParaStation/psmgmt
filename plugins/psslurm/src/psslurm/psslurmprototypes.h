@@ -191,6 +191,7 @@ typedef struct {
     char *cloudType;	    /**< cloud instance type (instance_type) */
     char *certToken;	    /**< certificate token (24.11, unused) */
     char *topologyStr;	    /**< topology string (25.05, unused) */
+    char *powerActionName;  /**< power action name (26.05, unused) */
 } Req_Update_Node_t;
 
 /** Holding all information for RPC MESSAGE_TASK_EXIT */
@@ -357,6 +358,7 @@ typedef struct {
     uint16_t flags;	    /**< ignored in psslurm */
     uint32_t nextState;	    /**< ignored in psslurm */
     char *nodeList;	    /**< ignored in psslurm */
+    char *powerActionName;  /**< power action name (since 26.05, unused) */
     char *reason;	    /**< ignored in psslurm */
     char *features;	    /**< node features also used for cmdline
 				 arguments of reboot program */
@@ -407,6 +409,7 @@ typedef struct {
     uint64_t *memUsed;
     uint32_t nhosts;
     char *nodeBitmap;
+    uint32_t *nodeRanks;    /**< node ranks (since 26.05, replaces nodeBitmap) */
     uint32_t nodeReq;
     char *nodes;
     uint32_t numCPUs;

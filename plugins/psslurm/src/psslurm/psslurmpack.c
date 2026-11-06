@@ -750,9 +750,17 @@ bool __unpackJobCred(Slurm_Msg_t *sMsg, JobCred_t **credPtr,
 
     getTime(data, &cred->jobEndTime);
     cred->jobExtra = getStringM(data);
+    if (msgVer > SLURM_25_11_PROTO_VERSION) {
+	/* job exclusive */
+	getUint16(data, &cred->jobExclusive);
+    }
     getUint16(data, &cred->jobOversubscribe);
 
     cred->jobPartition = getStringM(data);
+    if (msgVer > SLURM_25_11_PROTO_VERSION) {
+	/* job QOS */
+	cred->jobQOS = getStringM(data);
+    }
     cred->jobReservation = getStringM(data);
     getUint16(data, &cred->jobRestartCount);
     getTime(data, &cred->jobStartTime);
@@ -1467,8 +1475,18 @@ static bool unpackJobResources(Slurm_Msg_t *sMsg, Slurm_Job_Resources_t *jr)
     jr->coreBitmap = getBitString(data);
     /* core bitmap used */
     jr->coreBitmapUsed = getBitString(data);
-    /* node bitmap */
-    jr->nodeBitmap = getBitString(data);
+    if (msgVer > SLURM_25_11_PROTO_VERSION) {
+	/* node ranks replaced the node bitmap */
+	getUint32Array(data, &jr->nodeRanks, &count);
+	if (count && count != jr->nhosts) {
+	    flog("mismatching node ranks %u and #hosts %u count\n",
+		 count, jr->nhosts);
+	    return false;
+	}
+    } else {
+	/* node bitmap */
+	jr->nodeBitmap = getBitString(data);
+    }
 
     returnFalseOnError(data, );
     return true;
@@ -3257,6 +3275,11 @@ bool __packRespPing(PS_SendDB_t *data, Resp_Ping_t *ping,
     /* free memory */
     addUint64ToMsg(ping->freemem, data);
 
+    if (slurmProto > SLURM_25_11_PROTO_VERSION) {
+	/* node name */
+	addStringToMsg(getConfValueC(Config, "SLURM_HOSTNAME"), data);
+    }
+
     return true;
 }
 
@@ -4431,6 +4454,10 @@ static bool unpackRebootNodes(Slurm_Msg_t *sMsg)
     getUint32(data, &req->nextState);
     /* node-list */
     req->nodeList = getStringM(data);
+    if (sMsg->head.version > SLURM_25_11_PROTO_VERSION) {
+	/* power action name */
+	req->powerActionName = getStringM(data);
+    }
     /* reason */
     req->reason = getStringM(data);
 
@@ -4682,6 +4709,10 @@ bool packReqUpdateNode(PS_SendDB_t *data, Req_Update_Node_t *update)
     addStringToMsg(update->nodeList, data);
     /* node state */
     addUint32ToMsg(update->nodeState, data);
+    if (slurmProto > SLURM_25_11_PROTO_VERSION) {
+	/* power action name */
+	addStringToMsg(update->powerActionName, data);
+    }
     /* reason */
     addStringToMsg(update->reason, data);
     /* resume after */
