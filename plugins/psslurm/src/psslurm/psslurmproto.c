@@ -1219,9 +1219,15 @@ static void cbHealthcheck(int exit, bool tmdOut, int iofd, void *info)
     PSIDplugin_finalize("psslurm");
 }
 
+/**
+ * @brief Prepare the environment of a health-check script
+ *
+ * @param info Health hint from slurmctld
+ */
 static void prepHCenv(void *info)
 {
     setenv("SLURMD_NODENAME", getConfValueC(Config, "SLURM_HOSTNAME"), 1);
+    if (info) setenv("SLURM_NODE_IS_HEALTHY", info, 1);
 }
 
 bool stopHealthCheck(int signal)
@@ -1239,7 +1245,7 @@ bool stopHealthCheck(int signal)
     return true;
 }
 
-bool runHealthCheck(void)
+bool runHealthCheck(char *nodeHealth)
 {
     /* run health-check script */
     char *script = getConfValueC(SlurmConfig, "HealthCheckProgram");
@@ -1258,7 +1264,7 @@ bool runHealthCheck(void)
     int seconds = getConfValueU(Config, "SLURM_HC_TIMEOUT");
     struct timeval timeout = {seconds, 0};
     slurmHCpid = PSID_execScript(script, &prepHCenv, &cbHealthcheck,
-	    &timeout, NULL);
+	    &timeout, nodeHealth);
     if (slurmHCpid == -1) {
 	flog("error spawning health-check script %s\n", script);
 	return false;
@@ -1296,7 +1302,31 @@ static int handleHealthCheck(Slurm_Msg_t *sMsg)
     /* check permissions */
     if (!checkPrivMsg(sMsg)) return ESLURM_ACCESS_DENIED;
 
-    runHealthCheck();
+    runHealthCheck(NULL);
+    return SLURM_SUCCESS;
+}
+
+/**
+ * @brief Handle a REQUEST_NODE_HEALTH_CHECK RPC
+ *
+ * In contrast to REQUEST_HEALTH_CHECK the request tells whether
+ * slurmctld considers the node healthy. This is passed on to the
+ * health-check script via SLURM_NODE_IS_HEALTHY.
+ *
+ * @param sMsg The message holding the RPC to handle
+ */
+static int handleNodeHealthCheck(Slurm_Msg_t *sMsg)
+{
+    /* check permissions */
+    if (!checkPrivMsg(sMsg)) return ESLURM_ACCESS_DENIED;
+
+    Req_Node_Health_Check_t *req = sMsg->unpData;
+    if (!req) {
+	flog("unpacking node health check request failed\n");
+	return SLURM_ERROR;
+    }
+
+    runHealthCheck(req->healthy ? "yes" : "no");
     return SLURM_SUCCESS;
 }
 
@@ -2876,6 +2906,7 @@ bool initSlurmdProto(void)
     registerSlurmdMsg(REQUEST_RECONFIGURE_WITH_CONFIG, handleConfig);
     registerSlurmdMsg(REQUEST_REBOOT_NODES, handleRebootNodes);
     registerSlurmdMsg(REQUEST_HEALTH_CHECK, handleHealthCheck);
+    registerSlurmdMsg(REQUEST_NODE_HEALTH_CHECK, handleNodeHealthCheck);
     registerSlurmdMsg(REQUEST_ACCT_GATHER_UPDATE, handleAcctGatherUpdate);
     registerSlurmdMsg(REQUEST_ACCT_GATHER_ENERGY, handleAcctGatherEnergy);
     registerSlurmdMsg(REQUEST_FORWARD_DATA, handleForwardData);

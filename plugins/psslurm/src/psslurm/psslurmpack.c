@@ -4465,6 +4465,31 @@ static bool unpackRebootNodes(Slurm_Msg_t *sMsg)
     return true;
 }
 
+/**
+ * @brief Unpack a node health check request
+ *
+ * Unpack a node health check request from the provided message
+ * pointer. The memory is allocated using umalloc(). The caller is
+ * responsible to free the memory using ufree().
+ *
+ * @param sMsg The message to unpack
+ *
+ * @return On success true is returned or false in case of an
+ * error. If reading was not successful, @a sMsg might be not updated.
+ */
+static bool unpackNodeHealthCheck(Slurm_Msg_t *sMsg)
+{
+    PS_DataBuffer_t data = sMsg->data;
+    Req_Node_Health_Check_t *req = ucalloc(sizeof(*req));
+    sMsg->unpData = req;
+
+    /* slurmctld considers the node healthy */
+    getBool(data, &req->healthy);
+
+    returnFalseOnError(data, );
+    return true;
+}
+
 bool __unpackSlurmMsg(Slurm_Msg_t *sMsg, const char *caller, const int line)
 {
     if (!sMsg) {
@@ -4524,6 +4549,9 @@ bool __unpackSlurmMsg(Slurm_Msg_t *sMsg, const char *caller, const int line)
 	break;
     case REQUEST_JOB_ID:
 	ret = unpackReqJobID(sMsg);
+	break;
+    case REQUEST_NODE_HEALTH_CHECK:
+	ret = unpackNodeHealthCheck(sMsg);
 	break;
 	/* nothing to unpack */
     case REQUEST_COMPLETE_BATCH_SCRIPT:

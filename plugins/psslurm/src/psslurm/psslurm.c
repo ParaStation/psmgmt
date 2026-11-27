@@ -676,7 +676,7 @@ bool accomplishInit(void)
     /* wait till health-check is complete to register to slurmctld */
     if (run && script) {
 	flog("running health-check before registering to slurmctld\n");
-	return runHealthCheck();
+	return runHealthCheck(NULL);
     }
 
     /* initialize Slurm options and register node to slurmctld */

@@ -356,9 +356,11 @@ void sendJobRequeue(Head_ID_t *hID);
 /**
  * @brief Execute a Slurm health-check
  *
+ * @param nodeHealth Health hint provided by slurmctld if any
+ *
  * @return Returns true on success otherwise false is returned
  */
-bool runHealthCheck(void);
+bool runHealthCheck(char *nodeHealth);
 
 /**
  * @brief Stop a running Slurm health-check

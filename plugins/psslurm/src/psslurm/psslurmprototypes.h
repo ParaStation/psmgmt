@@ -364,6 +364,11 @@ typedef struct {
 				 arguments of reboot program */
 } Req_Reboot_Nodes_t;
 
+/** Holding all information for RPC REQUEST_NODE_HEALTH_CHECK */
+typedef struct {
+    bool healthy;	    /**< slurmctld considers the node healthy */
+} Req_Node_Health_Check_t;
+
 /** Holding all information for RPC REQUEST_JOB_ID */
 typedef struct {
     uint32_t pid;	    /**< pid of mpiexec to find step for */

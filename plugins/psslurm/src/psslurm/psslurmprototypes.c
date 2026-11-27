@@ -360,6 +360,10 @@ bool __freeUnpackMsgData(Slurm_Msg_t *sMsg, const char *caller, const int line)
     case REQUEST_JOB_ID:
 	freeReqJobID(sMsg);
 	break;
+    case REQUEST_NODE_HEALTH_CHECK:
+	ufree(sMsg->unpData);
+	sMsg->unpData = NULL;
+	break;
     case REQUEST_REBOOT_NODES:
 	freeReqRebootNodes(sMsg);
 	break;
