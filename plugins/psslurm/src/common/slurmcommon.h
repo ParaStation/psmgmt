@@ -35,7 +35,7 @@
 
 /* protocol versions */
 #define SLURM_MAX_PROTO_VERSION SLURM_26_05_PROTO_VERSION
-#define SLURM_MIN_PROTO_VERSION SLURM_23_02_PROTO_VERSION
+#define SLURM_MIN_PROTO_VERSION SLURM_23_11_PROTO_VERSION
 
 #define SLURM_26_05_PROTO_VERSION ((45 << 8) | 0) /* 11520 */
 #define SLURM_25_11_PROTO_VERSION ((44 << 8) | 0) /* 11264 */
@@ -43,7 +43,6 @@
 #define SLURM_24_11_PROTO_VERSION ((42 << 8) | 0) /* 10752 */
 #define SLURM_24_05_PROTO_VERSION ((41 << 8) | 0) /* 10496 */
 #define SLURM_23_11_PROTO_VERSION ((40 << 8) | 0) /* 10240 */
-#define SLURM_23_02_PROTO_VERSION ((39 << 8) | 0) /* 9984 */
 
 /* maximum step ID of normal step */
 #define SLURM_MAX_NORMAL_STEP_ID (0xfffffff0)

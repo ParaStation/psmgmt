@@ -166,9 +166,6 @@ typedef struct {
 /** Holding data for RPC REQUEST_SUSPEND_INT */
 typedef struct {
     Head_ID_t hID;	    /**< Step head identifier */
-    uint8_t  indefSus;	    /**< indefinitely suspended (switch plugin)
-				 (removed in 23.11) */
-    uint16_t jobCoreSpec;   /**< number of specialized cores (removed in 23.11) */
     uint16_t op;	    /**< operation (suspend or resume) */
 } Req_Suspend_Int_t;
 
@@ -855,8 +852,6 @@ typedef struct {
     gid_t gid;			/**< unique group identifier */
     char *aliasList;		/**< alias list (removed in 25.05) */
     char *nodes;		/**< node string */
-    char *stdErr;		/**< stderr (removed in 23.11) */
-    char *stdOut;		/**< stdout (removed in 23.11) */
     char *workDir;		/**< working directory */
     uint16_t x11;		/**< x11 flag */
     char *x11AllocHost;		/**< X11 allocated host */
@@ -865,7 +860,6 @@ typedef struct {
     char *x11Target;		/**< X11 target */
     uint16_t x11TargetPort;	/**< X11 target port */
     env_t spankEnv;		/**< spank environment */
-    char *userName;		/**< username (removed in 23.11) */
     JobCred_t *cred;		/**< job credentials */
     char *stepManager;		/**< step manager */
     list_t gresList;		/**< list of allocated generic resources */

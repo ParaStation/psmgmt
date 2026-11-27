@@ -393,26 +393,24 @@ static Gres_Cred_t *unpackGresStepPart(PS_DataBuffer_t data, uint16_t index,
     }
 
     /* per bit allocation (shared GRes) */
-    if (msgVer > SLURM_23_02_PROTO_VERSION) {
-	for (uint32_t i=0; i<gres->nodeCount; i++) {
-	    getUint8(data, &more);
-	    if (!more) continue;
-	    if (!gres->perBitAlloc) {
-		gres->perBitAlloc = umalloc(sizeof(*gres->perBitAlloc) *
-					    gres->nodeCount);
-	    }
+    for (uint32_t i=0; i<gres->nodeCount; i++) {
+	getUint8(data, &more);
+	if (!more) continue;
+	if (!gres->perBitAlloc) {
+	    gres->perBitAlloc = umalloc(sizeof(*gres->perBitAlloc) *
+					gres->nodeCount);
+	}
 
-	    uint32_t gresBitAllocCnt;
-	    getUint64Array(data, &gres->perBitAlloc[i], &gresBitAllocCnt);
+	uint32_t gresBitAllocCnt;
+	getUint64Array(data, &gres->perBitAlloc[i], &gresBitAllocCnt);
 
-	    if (mset(PSSLURM_LOG_GRES)) {
-		flog("gres per bit alloc: ");
-		for (uint32_t j=0; j<gresBitAllocCnt; j++) {
-		    if (j) mlog(",");
-		    mlog("N%u:%zu", j, gres->perBitAlloc[i][j]);
-		}
-		mlog("\n");
+	if (mset(PSSLURM_LOG_GRES)) {
+	    flog("gres per bit alloc: ");
+	    for (uint32_t j=0; j<gresBitAllocCnt; j++) {
+		if (j) mlog(",");
+		mlog("N%u:%zu", j, gres->perBitAlloc[i][j]);
 	    }
+	    mlog("\n");
 	}
     }
 
@@ -548,25 +546,23 @@ static Gres_Cred_t *unpackGresJobPart(PS_DataBuffer_t data, uint16_t index,
     }
 
     /* per bit allocation (shared GRes) */
-    if (msgVer > SLURM_23_02_PROTO_VERSION) {
-	for (uint32_t i=0; i<gres->nodeCount; i++) {
-	    getUint8(data, &more);
-	    if (!more) continue;
-	    if (!gres->perBitAlloc) {
-		gres->perBitAlloc = umalloc(sizeof(*gres->perBitAlloc) *
-					    gres->nodeCount);
-	    }
+    for (uint32_t i=0; i<gres->nodeCount; i++) {
+	getUint8(data, &more);
+	if (!more) continue;
+	if (!gres->perBitAlloc) {
+	    gres->perBitAlloc = umalloc(sizeof(*gres->perBitAlloc) *
+					gres->nodeCount);
+	}
 
-	    uint32_t gresBitAllocCnt;
-	    getUint64Array(data, &gres->perBitAlloc[i], &gresBitAllocCnt);
-	    if (mset(PSSLURM_LOG_GRES)) {
-		flog("gres per bit alloc: ");
-		for (uint32_t j=0; j<gresBitAllocCnt; j++) {
-		    if (j) mlog(",");
-		    mlog("N%u:%zu", j, gres->perBitAlloc[i][j]);
-		}
-		mlog("\n");
+	uint32_t gresBitAllocCnt;
+	getUint64Array(data, &gres->perBitAlloc[i], &gresBitAllocCnt);
+	if (mset(PSSLURM_LOG_GRES)) {
+	    flog("gres per bit alloc: ");
+	    for (uint32_t j=0; j<gresBitAllocCnt; j++) {
+		if (j) mlog(",");
+		mlog("N%u:%zu", j, gres->perBitAlloc[i][j]);
 	    }
+	    mlog("\n");
 	}
     }
 
@@ -593,25 +589,23 @@ static Gres_Cred_t *unpackGresJobPart(PS_DataBuffer_t data, uint16_t index,
     }
 
     /* step per bit allocation (shared GRes) */
-    if (msgVer > SLURM_23_02_PROTO_VERSION) {
-	for (uint32_t i=0; i<gres->nodeCount; i++) {
-	    getUint8(data, &more);
-	    if (!more) continue;
-	    if (!gres->stepPerBitAlloc) {
-		gres->stepPerBitAlloc = umalloc(sizeof(*gres->stepPerBitAlloc) *
-					    gres->nodeCount);
-	    }
+    for (uint32_t i=0; i<gres->nodeCount; i++) {
+	getUint8(data, &more);
+	if (!more) continue;
+	if (!gres->stepPerBitAlloc) {
+	    gres->stepPerBitAlloc = umalloc(sizeof(*gres->stepPerBitAlloc) *
+					gres->nodeCount);
+	}
 
-	    uint32_t stepPerBitCnt;
-	    getUint64Array(data, &gres->stepPerBitAlloc[i], &stepPerBitCnt);
-	    if (mset(PSSLURM_LOG_GRES)) {
-		flog("gres per bit alloc: ");
-		for (uint32_t j=0; j<stepPerBitCnt; j++) {
-		    if (j) mlog(",");
-		    mlog("N%u:%zu", j, gres->stepPerBitAlloc[i][j]);
-		}
-		mlog("\n");
+	uint32_t stepPerBitCnt;
+	getUint64Array(data, &gres->stepPerBitAlloc[i], &stepPerBitCnt);
+	if (mset(PSSLURM_LOG_GRES)) {
+	    flog("gres per bit alloc: ");
+	    for (uint32_t j=0; j<stepPerBitCnt; j++) {
+		if (j) mlog(",");
+		mlog("N%u:%zu", j, gres->stepPerBitAlloc[i][j]);
 	    }
+	    mlog("\n");
 	}
     }
 
@@ -730,15 +724,13 @@ bool __unpackJobCred(Slurm_Msg_t *sMsg, JobCred_t **credPtr,
 
     cred->jobAccount = getStringM(data);
 
-    if (msgVer > SLURM_23_02_PROTO_VERSION) {
-	/* job node address array */
-	getUint32(data, &cred->numNodeAddr);
-	if (cred->numNodeAddr) {
-	    cred->nodeAddr =
-		umalloc(sizeof(*cred->nodeAddr) * cred->numNodeAddr);
-	    for (uint32_t i=0; i<cred->numNodeAddr; i++) {
-		getSlurmAddr(data, &(cred->nodeAddr)[i], msgVer);
-	    }
+    /* job node address array */
+    getUint32(data, &cred->numNodeAddr);
+    if (cred->numNodeAddr) {
+	cred->nodeAddr =
+	    umalloc(sizeof(*cred->nodeAddr) * cred->numNodeAddr);
+	for (uint32_t i=0; i<cred->numNodeAddr; i++) {
+	    getSlurmAddr(data, &(cred->nodeAddr)[i], msgVer);
 	}
     }
 
@@ -933,28 +925,26 @@ bool __unpackBCastCred(Slurm_Msg_t *sMsg, BCast_Cred_t *cred,
     }
 
     /* identity */
-    if (msgVer > SLURM_23_02_PROTO_VERSION) {
-	/* uid */
-	getUint32(data, &cred->uid);
-	/* gid */
-	getUint32(data, &cred->gid);
-	/* username */
-	cred->username = getStringM(data);
-	/* gecos (additional user information) */
-	cred->gecos = getStringM(data);
-	/* users home directory */
-	cred->home = getStringM(data);
-	/* users shell */
-	cred->shell = getStringM(data);
-	/* secondary group IDs */
-	getUint32Array(data, &cred->gids, &cred->gidsLen);
-	/* secondary group names */
-	getStringArrayM(data, &cred->groupNames, &cred->gNamesLen);
-	if (cred->gNamesLen && (cred->gNamesLen != cred->gidsLen)) {
-	    flog("error: extended group IDs %u and names %u mismatched\n",
-		 cred->gidsLen, cred->gNamesLen);
-	    return false;
-	}
+    /* uid */
+    getUint32(data, &cred->uid);
+    /* gid */
+    getUint32(data, &cred->gid);
+    /* username */
+    cred->username = getStringM(data);
+    /* gecos (additional user information) */
+    cred->gecos = getStringM(data);
+    /* users home directory */
+    cred->home = getStringM(data);
+    /* users shell */
+    cred->shell = getStringM(data);
+    /* secondary group IDs */
+    getUint32Array(data, &cred->gids, &cred->gidsLen);
+    /* secondary group names */
+    getStringArrayM(data, &cred->groupNames, &cred->gNamesLen);
+    if (cred->gNamesLen && (cred->gNamesLen != cred->gidsLen)) {
+	flog("error: extended group IDs %u and names %u mismatched\n",
+	     cred->gidsLen, cred->gNamesLen);
+	return false;
     }
 
     /* creation time */
@@ -973,17 +963,6 @@ bool __unpackBCastCred(Slurm_Msg_t *sMsg, BCast_Cred_t *cred,
     if (msgVer <= SLURM_25_05_PROTO_VERSION) {
 	/* stepid */
 	getUint32(data, &cred->hID.stepid);
-    }
-
-    if (msgVer <= SLURM_23_02_PROTO_VERSION) {
-	/* uid */
-	getUint32(data, &cred->uid);
-	/* gid */
-	getUint32(data, &cred->gid);
-	/* username */
-	cred->username = getStringM(data);
-	/* gids */
-	getUint32Array(data, &cred->gids, &cred->gidsLen);
     }
 
     /* hostlist */
@@ -1790,12 +1769,6 @@ static bool unpackStepLayout(Slurm_Msg_t *sMsg, Slurm_Step_Layout_t *sl)
 static bool unpackJobAcctData(Slurm_Msg_t *sMsg, Slurm_Job_Acct_t *sa)
 {
     PS_DataBuffer_t data = sMsg->data;
-    uint16_t msgVer = sMsg->head.version;
-
-    if (!(msgVer > SLURM_23_02_PROTO_VERSION)) {
-	flog("unsupported protocol version %u for job account data\n", msgVer);
-	return false;
-    }
 
     /* user CPU seconds */
     getUint64(data, &sa->userCPUsec);
@@ -2053,12 +2026,6 @@ static bool unpackStepState(Slurm_Msg_t *sMsg, list_t *stateList)
 static bool unpackJobFedDetails(Slurm_Msg_t *sMsg, Slurm_Job_Fed_Details_t *fd)
 {
     PS_DataBuffer_t data = sMsg->data;
-    uint16_t msgVer = sMsg->head.version;
-
-    if (!(msgVer > SLURM_23_02_PROTO_VERSION)) {
-	flog("unsupported protocol version %u for job account data\n", msgVer);
-	return false;
-    }
 
     uint16_t hasDetails;
     getUint16(data, &hasDetails);
@@ -2719,20 +2686,9 @@ static bool unpackReqLaunchTasks(Slurm_Msg_t *sMsg)
     uint16_t msgVer = sMsg->head.version, debug;
     Step_t *step = Step_add();
     sMsg->unpData = step;
-    uint32_t tmp;
 
     /* step header */
     unpackSlurmID(data, &step->hID, msgVer);
-
-    if (!(msgVer > SLURM_23_02_PROTO_VERSION)) {
-	/* remove with support of protocol 23_02 */
-	/* uid */
-	getUint32(data, &step->uid);
-	/* gid */
-	getUint32(data, &step->gid);
-	/* username */
-	step->username = getStringM(data);
-    }
 
     /* secondary group ids */
     getUint32Array(data, &step->gids, &step->gidsLen);
@@ -2822,17 +2778,15 @@ static bool unpackReqLaunchTasks(Slurm_Msg_t *sMsg)
     /* CPUs per tasks */
     getUint16(data, &step->tpp);
 
-    if (msgVer > SLURM_23_02_PROTO_VERSION) {
-	/* compressed CPUs per task */
-	getUint16Array(data, &step->compCPUsPerTask, &step->numCompCPUsPerTask);
-	uint32_t numReps;
-	/* compressed CPUs per task repetitions */
-	getUint32Array(data, &step->compCPUsPerTaskReps, &numReps);
-	if (numReps != step->numCompCPUsPerTask) {
-	    flog("error: count of compCPUsPerTask %u and compCPUsPerTaskReps"
-		 " %u mismatched\n", step->numCompCPUsPerTask, numReps);
-	    return false;
-	}
+    /* compressed CPUs per task */
+    getUint16Array(data, &step->compCPUsPerTask, &step->numCompCPUsPerTask);
+    uint32_t numReps;
+    /* compressed CPUs per task repetitions */
+    getUint32Array(data, &step->compCPUsPerTaskReps, &numReps);
+    if (numReps != step->numCompCPUsPerTask) {
+	flog("error: count of compCPUsPerTask %u and compCPUsPerTaskReps"
+	     " %u mismatched\n", step->numCompCPUsPerTask, numReps);
+	return false;
     }
 
     /* TRes per task */
@@ -2864,11 +2818,9 @@ static bool unpackReqLaunchTasks(Slurm_Msg_t *sMsg)
 	return false;
     }
 
-    if (msgVer > SLURM_23_02_PROTO_VERSION) {
-	step->uid = step->cred->uid;
-	step->gid = step->cred->gid;
-	step->username = ustrdup(step->cred->username);
-    }
+    step->uid = step->cred->uid;
+    step->gid = step->cred->gid;
+    step->username = ustrdup(step->cred->username);
 
     /* overwrite it on a per node bases later */
     step->jobMemLimit = NO_VAL64;
@@ -2933,8 +2885,6 @@ static bool unpackReqLaunchTasks(Slurm_Msg_t *sMsg)
     getUint16(data, &debug);
 
     /* switch plugin, does not add anything when using "switch/none" */
-    /* job info */
-    if (!(msgVer > SLURM_23_02_PROTO_VERSION)) getUint32(data, &tmp);
 
     /* spank options magic tag */
     char *jobOptTag = getStringM(data);
@@ -3101,16 +3051,6 @@ static bool unpackReqBatchJobLaunch(Slurm_Msg_t *sMsg)
     /* pack jobid */
     getUint32(data, &job->packJobid);
 
-    if (!(msgVer > SLURM_23_02_PROTO_VERSION)) {
-	/* remove with support of protocol 23_02 */
-	/* uid */
-	getUint32(data, &job->uid);
-	/* gid */
-	getUint32(data, &job->gid);
-	/* username */
-	job->username = getStringM(data);
-    }
-
     /* gids */
     getUint32Array(data, &job->gids, &job->gidsLen);
     /* partition */
@@ -3208,12 +3148,10 @@ static bool unpackReqBatchJobLaunch(Slurm_Msg_t *sMsg)
     Job_t *dup = Job_findById(job->cred->hID.jobid);
     if (dup) Job_destroy(dup);
 
-    if (msgVer > SLURM_23_02_PROTO_VERSION) {
-	/* set uid, gid and username from credential */
-	job->uid = job->cred->uid;
-	job->gid = job->cred->gid;
-	job->username = ustrdup(job->cred->username);
-    }
+    /* set uid, gid and username from credential */
+    job->uid = job->cred->uid;
+    job->gid = job->cred->gid;
+    job->username = ustrdup(job->cred->username);
 
     /* set head identifier from credential */
     job->hID = job->cred->hID;
@@ -3613,10 +3551,8 @@ static bool packRespNodeRegStatus(PS_SendDB_t *data,
     /* status */
     addUint32ToMsg(stat->status, data);
 
-    if (slurmProto > SLURM_23_02_PROTO_VERSION) {
-	/* additional information */
-	addStringToMsg(stat->extra, data);
-    }
+    /* additional information */
+    addStringToMsg(stat->extra, data);
 
     /* features active/avail */
     addStringToMsg(NULL, data);
@@ -3625,12 +3561,10 @@ static bool packRespNodeRegStatus(PS_SendDB_t *data,
     /* hostname */
     addStringToMsg(stat->nodeName, data);
 
-    if (slurmProto > SLURM_23_02_PROTO_VERSION) {
-	/* cloud instance identifier */
-	addStringToMsg(stat->cloudID, data);
-	/* cloud instance type */
-	addStringToMsg(stat->cloudType, data);
-    }
+    /* cloud instance identifier */
+    addStringToMsg(stat->cloudID, data);
+    /* cloud instance type */
+    addStringToMsg(stat->cloudType, data);
 
     /* node_name */
     addStringToMsg(stat->nodeName, data);
@@ -4038,11 +3972,6 @@ static bool unpackReqSuspendInt(Slurm_Msg_t *sMsg)
     Req_Suspend_Int_t *req = umalloc(sizeof(*req));
     sMsg->unpData = req;
 
-    if (!(msgVer > SLURM_23_02_PROTO_VERSION)) {
-	getUint8(data, &req->indefSus);
-	getUint16(data, &req->jobCoreSpec);
-    }
-
     if (slurmProto > SLURM_25_05_PROTO_VERSION) {
 	/* step head */
 	unpackSlurmID(data, &req->hID, msgVer);
@@ -4072,7 +4001,6 @@ static bool unpackReqSuspendInt(Slurm_Msg_t *sMsg)
 static bool unpackConfigMsg(Slurm_Msg_t *sMsg)
 {
     PS_DataBuffer_t data = sMsg->data;
-    uint16_t msgVer = sMsg->head.version;
     Config_Msg_t *req = ucalloc(sizeof(*req));
     sMsg->unpData = req;
 
@@ -4091,10 +4019,8 @@ static bool unpackConfigMsg(Slurm_Msg_t *sMsg)
 
 	/* create/delete file */
 	getBool(data, &file->create);
-	if (msgVer > SLURM_23_02_PROTO_VERSION) {
-	    /* executable scripts */
-	    getBool(data, &file->executable);
-	}
+	/* executable scripts */
+	getBool(data, &file->executable);
 	/* filename */
 	file->name = getStringM(data);
 	/* content */
@@ -4211,10 +4137,8 @@ static bool unpackReqReattachTasks(Slurm_Msg_t *sMsg)
     /* unpack jobid/stepid */
     unpackSlurmID(data, &req->hID, msgVer);
 
-    if (msgVer > SLURM_23_02_PROTO_VERSION) {
-	/* I/O key */
-	req->ioKey = getStringM(data);
-    }
+    /* I/O key */
+    req->ioKey = getStringM(data);
 
     /* srun control ports */
     getUint16(data, &req->numCtlPorts);
@@ -4232,28 +4156,6 @@ static bool unpackReqReattachTasks(Slurm_Msg_t *sMsg)
 	for (uint16_t i=0; i<req->numIOports; i++) {
 	    getUint16(data, &req->ioPorts[i]);
 	}
-    }
-
-    if (!(msgVer > SLURM_23_02_PROTO_VERSION)) {
-	/* job credential with embedded I/O key */
-	LIST_HEAD(gresList);
-	JobCred_t *cred = extractJobCred(&gresList, sMsg);
-	freeGresCred(&gresList);
-
-	if (!cred) {
-	    flog("failed to unpack credential\n");
-	    return false;
-	}
-
-	if (strlen(cred->sig) + 1 < SLURM_IO_KEY_SIZE) {
-	    flog("invalid I/O key size %zu\n", strlen(cred->sig) + 1);
-	    freeJobCred(cred);
-	    return false;
-	}
-
-	/* save I/O key from credential */
-	req->ioKey = ustrdup(cred->sig);
-	freeJobCred(cred);
     }
 
     returnFalseOnError(data, );
@@ -4342,11 +4244,6 @@ static bool unpackReqLaunchProlog(Slurm_Msg_t *sMsg)
     /* nodes */
     req->nodes = getStringM(data);
 
-    if (!(msgVer > SLURM_23_02_PROTO_VERSION)) {
-	/* stdout/stderr */
-	req->stdErr = getStringM(data);
-	req->stdOut = getStringM(data);
-    }
     /* work directory */
     req->workDir = getStringM(data);
     /* x11 variables */
@@ -4365,14 +4262,6 @@ static bool unpackReqLaunchProlog(Slurm_Msg_t *sMsg)
     if (!req->cred) {
 	flog("unpacking job credential failed\n");
 	return false;
-    }
-
-    if (msgVer > SLURM_23_02_PROTO_VERSION) {
-	/* user name from credential */
-	req->userName = ustrdup(req->cred->username);
-    } else {
-	/* user name */
-	req->userName = getStringM(data);
     }
 
     if (msgVer > SLURM_23_11_PROTO_VERSION) {
@@ -4725,12 +4614,10 @@ bool packReqUpdateNode(PS_SendDB_t *data, Req_Update_Node_t *update)
     addStringToMsg(update->activeFeat, data);
     /* new generic resources */
     addStringToMsg(update->gres, data);
-    if (slurmProto > SLURM_23_02_PROTO_VERSION) {
-	/* cloud instance identifier */
-	addStringToMsg(update->cloudID, data);
-	/* cloud instance type */
-	addStringToMsg(update->cloudType, data);
-    }
+    /* cloud instance identifier */
+    addStringToMsg(update->cloudID, data);
+    /* cloud instance type */
+    addStringToMsg(update->cloudType, data);
     /* node address */
     addStringToMsg(update->nodeAddr, data);
     /* node hostname */

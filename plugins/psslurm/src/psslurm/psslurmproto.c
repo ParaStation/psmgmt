@@ -1917,9 +1917,9 @@ static int handleLaunchProlog(Slurm_Msg_t *sMsg)
     if (!checkPrivMsg(sMsg)) return ESLURM_ACCESS_DENIED;
 
     fdbg(PSSLURM_LOG_PELOG, "jobid %u het-jobid %u uid %u gid %u alias %s"
-	 " nodes=%s stdErr='%s' stdOut='%s' work-dir=%s user=%s\n",
+	 " nodes=%s work-dir=%s user=%s\n",
 	 req->cred->hID.jobid, req->hetJobid, req->uid, req->gid, req->aliasList,
-	 req->nodes, req->stdErr, req->stdOut, req->workDir, req->userName);
+	 req->nodes, req->workDir, req->cred->username);
 
     fdbg(PSSLURM_LOG_DEBUG, "x11 %u allocHost='%s' allocPort %u cookie='%s'"
 	 "target=%s targetPort %u\n", req->x11, req->x11AllocHost,
@@ -1939,7 +1939,7 @@ static int handleLaunchProlog(Slurm_Msg_t *sMsg)
     }
     if (!alloc) {
 	alloc = Alloc_add(&req->cred->hID, req->hetJobid, req->nodes,
-			  req->spankEnv, req->uid, req->gid, req->userName);
+			  req->spankEnv, req->uid, req->gid, req->cred->username);
     } else {
 	envAppend(alloc->env, req->spankEnv, envFilterFunc);
     }
@@ -2881,9 +2881,6 @@ bool initSlurmdProto(void)
     } else if (!strncmp(pver, "23.11", 5) || !strncmp(pver, "2311", 4)) {
 	slurmProto = SLURM_23_11_PROTO_VERSION;
 	slurmProtoStr = "23.11";
-    } else if (!strncmp(pver, "23.02", 5) || !strncmp(pver, "2302", 4)) {
-	slurmProto = SLURM_23_02_PROTO_VERSION;
-	slurmProtoStr = "23.02";
     } else {
 	flog("unsupported Slurm protocol version %s\n", pver);
 	return false;

@@ -783,11 +783,7 @@ void initJobEnv(Job_t *job)
     envSet(job->env, "SLURM_JOB_NODELIST", job->slurmHosts);
 
     /* node alias was removed in 23.11 */
-    if (!job->nodeAlias || !strlen(job->nodeAlias)) {
-	if (slurmProto <= SLURM_23_02_PROTO_VERSION) {
-	    envSet(job->env, "SLURM_NODE_ALIASES", "(null)");
-	}
-    } else {
+    if (job->nodeAlias && strlen(job->nodeAlias)) {
 	envSet(job->env, "SLURM_NODE_ALIASES", job->nodeAlias);
     }
 

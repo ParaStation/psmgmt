@@ -78,15 +78,12 @@ static inline void freeReqLaunchProlog(Slurm_Msg_t *sMsg)
 
     ufree(req->aliasList);
     ufree(req->nodes);
-    ufree(req->stdErr);
-    ufree(req->stdOut);
     ufree(req->workDir);
     ufree(req->x11AllocHost);
     ufree(req->x11MagicCookie);
     ufree(req->x11Target);
     strShred(req->allocTlsCert);
     envDestroy(req->spankEnv);
-    ufree(req->userName);
     freeJobCred(req->cred);
     freeGresJobAlloc(&req->gresList);
     ufree(req->stepManager);
