@@ -1270,6 +1270,23 @@ bool runHealthCheck(void)
 }
 
 /**
+ * @brief Reject a RPC served by the step manager
+ *
+ * Reject step manger RPCs from slurmctld until this feature
+ * is implemented.
+ *
+ * @param sMsg The message holding the RPC to handle
+ *
+ * @return Always return ESLURM_NOT_SUPPORTED
+ */
+static int handleStepMgrRPC(Slurm_Msg_t *sMsg)
+{
+    flog("step manager is not supported, rejecting %s from uid %u\n",
+	 msgType2String(sMsg->head.type), sMsg->head.uid);
+    return ESLURM_NOT_SUPPORTED;
+}
+
+/**
  * @brief Handle a REQUEST_HEALTH_CHECK RPC
  *
  * @param sMsg The message holding the RPC to handle
@@ -2881,6 +2898,8 @@ bool initSlurmdProto(void)
     registerSlurmdMsg(REQUEST_DAEMON_STATUS, handleDaemonStatus);
     registerSlurmdMsg(REQUEST_STEP_COMPLETE, handleInvalid);
     registerSlurmdMsg(REQUEST_JOB_NOTIFY, handleJobNotify);
+    registerSlurmdMsg(REQUEST_STEPMGR_RESIZE_KILL_STEPS, handleStepMgrRPC);
+    registerSlurmdMsg(REQUEST_STEPS_DRAINED_SUBSCRIBE, handleStepMgrRPC);
 
     /* initialize privileged sstat users */
     const char *sstatUsers = getConfValueC(Config, "SSTAT_USERS");

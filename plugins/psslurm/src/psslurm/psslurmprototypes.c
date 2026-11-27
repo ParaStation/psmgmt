@@ -378,6 +378,8 @@ bool __freeUnpackMsgData(Slurm_Msg_t *sMsg, const char *caller, const int line)
     case REQUEST_DAEMON_STATUS:
     case REQUEST_FORWARD_DATA:
     case REQUEST_NETWORK_CALLERID:
+    case REQUEST_STEPMGR_RESIZE_KILL_STEPS:
+    case REQUEST_STEPS_DRAINED_SUBSCRIBE:
     case MESSAGE_COMPOSITE:
     case RESPONSE_MESSAGE_COMPOSITE:
     case RESPONSE_SLURM_RC:
