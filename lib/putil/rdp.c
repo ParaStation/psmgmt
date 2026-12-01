@@ -3,7 +3,7 @@
  *
  * Copyright (C) 1999-2004 ParTec AG, Karlsruhe
  * Copyright (C) 2005-2021 ParTec Cluster Competence Center GmbH, Munich
- * Copyright (C) 2021-2025 ParTec AG, Munich
+ * Copyright (C) 2021-2026 ParTec AG, Munich
  *
  * This file may be distributed under the terms of the Q Public License
  * as defined in the file LICENSE.QPL included in the packaging of this
@@ -80,15 +80,17 @@ static RDP_dispatcher_t *RDPDispatcher;
 #define RDP_SYNACK   0x4  /**< first acknowledgment */
 #define RDP_NACK     0x5  /**< negative acknowledgment */
 
+#define typeName(type) { type, #type }
+
 static struct {
     int id;
     char *name;
 } RDPTypes[] = {
-    { RDP_DATA,    "RDP_DATA"   },
-    { RDP_SYN,     "RDP_SYN"    },
-    { RDP_ACK,     "RDP_ACK"    },
-    { RDP_SYNACK,  "RDP_SYNACK" },
-    { RDP_NACK,    "RDP_NACK"   },
+    typeName(RDP_DATA),
+    typeName(RDP_SYN),
+    typeName(RDP_ACK),
+    typeName(RDP_SYNACK),
+    typeName(RDP_NACK),
     {0,NULL}
 };
 

@@ -152,33 +152,23 @@ void PStask_printStat(void)
     PSrsrvtn_printStat();
 }
 
+#define typeName(type) case type: return #type
+
 const char* PStask_printGrp(PStask_group_t tg)
 {
     switch (tg) {
-    case TG_ANY:
-	return "TG_ANY";
-    case TG_ADMIN:
-	return "TG_ADMIN";
-    case TG_RESET:
-	return "TG_RESET";
-    case TG_LOGGER:
-	return "TG_LOGGER";
-    case TG_FORWARDER:
-	return "TG_FORWARDER";
-    case TG_ACCOUNT:
-	return "TG_ACCOUNT";
-    case TG_ADMINTASK:
-	return "TG_ADMINTASK";
-    case TG_SERVICE:
-	return "TG_SERVICE";
-    case TG_SERVICE_SIG:
-	return "TG_SERVICE_SIG";
-    case TG_KVS:
-	return "TG_KVS";
-    case TG_DELEGATE:
-	return "TG_DELEGATE";
-    case TG_PLUGINFW:
-	return "TG_PLUGINFW";
+	typeName(TG_ANY);
+	typeName(TG_ADMIN);
+	typeName(TG_RESET);
+	typeName(TG_LOGGER);
+	typeName(TG_FORWARDER);
+	typeName(TG_ACCOUNT);
+	typeName(TG_ADMINTASK);
+	typeName(TG_SERVICE);
+	typeName(TG_SERVICE_SIG);
+	typeName(TG_KVS);
+	typeName(TG_DELEGATE);
+	typeName(TG_PLUGINFW);
     }
     return "UNKNOWN";
 }

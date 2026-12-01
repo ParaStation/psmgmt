@@ -3,7 +3,7 @@
  *
  * Copyright (C) 2003-2004 ParTec AG, Karlsruhe
  * Copyright (C) 2005-2021 ParTec Cluster Competence Center GmbH, Munich
- * Copyright (C) 2021-2024 ParTec AG, Munich
+ * Copyright (C) 2021-2026 ParTec AG, Munich
  *
  * This file may be distributed under the terms of the Q Public License
  * as defined in the file LICENSE.QPL included in the packaging of this
@@ -16,6 +16,8 @@
 
 #include "pspluginprotocol.h"
 
+#define typeName(type) { type, #type }
+
 /*
  * string identification of message IDs.
  * Nicer output for errors and debugging.
@@ -26,65 +28,65 @@ typedef struct {
 } msgString_t;
 
 static msgString_t daemonMessages[] = {
-    { PSP_DD_DAEMONCONNECT    , "PSP_DD_DAEMONCONNECT"    },
-    { PSP_DD_DAEMONESTABLISHED, "PSP_DD_DAEMONESTABLISHED"},
-    { PSP_DD_DAEMONSHUTDOWN   , "PSP_DD_DAEMONSHUTDOWN"   },
+    typeName(PSP_DD_DAEMONCONNECT),
+    typeName(PSP_DD_DAEMONESTABLISHED),
+    typeName(PSP_DD_DAEMONSHUTDOWN),
 
-    { PSP_DD_SENDSTOP         , "PSP_DD_SENDSTOP"         },
-    { PSP_DD_SENDCONT         , "PSP_DD_SENDCONT"         },
-    { PSP_DD_SENDSTOPACK      , "PSP_DD_SENDSTOPACK"      },
+    typeName(PSP_DD_SENDSTOP),
+    typeName(PSP_DD_SENDCONT),
+    typeName(PSP_DD_SENDSTOPACK),
 
-    { PSP_DD_CHILDDEAD        , "PSP_DD_CHILDDEAD"        },
-    { PSP_DD_CHILDBORN        , "PSP_DD_CHILDBORN"        },
-    { PSP_DD_CHILDACK         , "PSP_DD_CHILDACK"         },
-    { PSP_DD_CHILDRESREL      , "PSP_DD_CHILDRESREL"      },
+    typeName(PSP_DD_CHILDDEAD),
+    typeName(PSP_DD_CHILDBORN),
+    typeName(PSP_DD_CHILDACK),
+    typeName(PSP_DD_CHILDRESREL),
 
-    { PSP_DD_NEWANCESTOR      , "PSP_DD_NEWANCESTOR"      },
-    { PSP_DD_ADOPTCHILDSET    , "PSP_DD_ADOPTCHILDSET"    },
-    { PSP_DD_ADOPTFAILED      , "PSP_DD_ADOPTFAILED"      },
-    { PSP_DD_INHERITDONE      , "PSP_DD_INHERITDONE"      },
-    { PSP_DD_INHERITFAILED    , "PSP_DD_INHERITFAILED"    },
+    typeName(PSP_DD_NEWANCESTOR),
+    typeName(PSP_DD_ADOPTCHILDSET),
+    typeName(PSP_DD_ADOPTFAILED),
+    typeName(PSP_DD_INHERITDONE),
+    typeName(PSP_DD_INHERITFAILED),
 
-    { PSP_DD_CREATEPART       , "PSP_DD_CREATEPART"       },
-    { PSP_DD_PROVIDEPART      , "PSP_DD_PROVIDEPART"      },
-    { PSP_DD_GETTASKS         , "PSP_DD_GETTASKS"         },
-    { PSP_DD_PROVIDETASK      , "PSP_DD_PROVIDETASK"      },
-    { PSP_DD_CANCELPART       , "PSP_DD_CANCELPART"       },
-    { PSP_DD_TASKDEAD         , "PSP_DD_TASKDEAD"         },
-    { PSP_DD_TASKSUSPEND      , "PSP_DD_TASKSUSPEND"      },
-    { PSP_DD_TASKRESUME       , "PSP_DD_TASKRESUME"       },
+    typeName(PSP_DD_CREATEPART),
+    typeName(PSP_DD_PROVIDEPART),
+    typeName(PSP_DD_GETTASKS),
+    typeName(PSP_DD_PROVIDETASK),
+    typeName(PSP_DD_CANCELPART),
+    typeName(PSP_DD_TASKDEAD),
+    typeName(PSP_DD_TASKSUSPEND),
+    typeName(PSP_DD_TASKRESUME),
 
-    { PSP_DD_LOAD             , "PSP_DD_LOAD"             },
-    { PSP_DD_ACTIVE_NODES     , "PSP_DD_ACTIVE_NODES"     },
-    { PSP_DD_DEAD_NODE        , "PSP_DD_DEAD_NODES"       },
-    { PSP_DD_MASTER_IS        , "PSP_DD_MASTER_IS"        },
+    typeName(PSP_DD_LOAD),
+    typeName(PSP_DD_ACTIVE_NODES),
+    typeName(PSP_DD_DEAD_NODE),
+    typeName(PSP_DD_MASTER_IS),
 
-    { PSP_DD_REGISTERPART     , "PSP_DD_REGISTERPART"     },
-    { PSP_DD_GETRESERVATION   , "PSP_DD_GETRESERVATION"   },
-    { PSP_DD_GETSLOTS         , "PSP_DD_GETSLOTS"         },
-    { PSP_DD_SLOTSRES         , "PSP_DD_SLOTSRES"         },
-    { PSP_DD_RESERVATIONRES   , "PSP_DD_RESERVATIONRES"   },
+    typeName(PSP_DD_REGISTERPART),
+    typeName(PSP_DD_GETRESERVATION),
+    typeName(PSP_DD_GETSLOTS),
+    typeName(PSP_DD_SLOTSRES),
+    typeName(PSP_DD_RESERVATIONRES),
 
-    { PSP_DD_RESCREATED       , "PSP_DD_RESCREATED"       },
-    { PSP_DD_RESRELEASED      , "PSP_DD_RESRELEASED"      },
-    { PSP_DD_RESSLOTS         , "PSP_DD_RESSLOTS"         },
-    { PSP_DD_RESCLEANUP       , "PSP_DD_RESCLEANUP"       },
-    { PSP_DD_RESFINALIZED     , "PSP_DD_RESFINALIZED"     },
-    { PSP_DD_JOBCOMPLETE      , "PSP_DD_JOBCOMPLETE"      },
+    typeName(PSP_DD_RESCREATED),
+    typeName(PSP_DD_RESRELEASED),
+    typeName(PSP_DD_RESSLOTS),
+    typeName(PSP_DD_RESCLEANUP),
+    typeName(PSP_DD_RESFINALIZED),
+    typeName(PSP_DD_JOBCOMPLETE),
 
-    { 0, NULL }
+    {0, NULL }
 };
 
 static msgString_t pluginMessages[] = {
-    { PSP_PLUG_ACCOUNT        , "PSP_PLUG_ACCOUNT"        },
-    { PSP_PLUG_PELOGUE        , "PSP_PLUG_PELOGUE"        },
-    { PSP_PLUG_PSSLURM        , "PSP_PLUG_PSSLURM"        },
-    { PSP_PLUG_PSEXEC         , "PSP_PLUG_PSEXEC"         },
-    { PSP_PLUG_PSPMIX         , "PSP_PLUG_PSPMIX"         },
-    { PSP_PLUG_PSGW           , "PSP_PLUG_PSGW"           },
-    { PSP_PLUG_NODEINFO       , "PSP_PLUG_NODEINFO"       },
-    { PSP_PLUG_RRCOMM         , "PSP_PLUG_RRCOMM"         },
-    { 0, NULL }
+    typeName(PSP_PLUG_ACCOUNT),
+    typeName(PSP_PLUG_PELOGUE),
+    typeName(PSP_PLUG_PSSLURM),
+    typeName(PSP_PLUG_PSEXEC),
+    typeName(PSP_PLUG_PSPMIX),
+    typeName(PSP_PLUG_PSGW),
+    typeName(PSP_PLUG_NODEINFO),
+    typeName(PSP_PLUG_RRCOMM),
+    {0, NULL }
 };
 
 static char *printPluginMsg(int msgtype)
