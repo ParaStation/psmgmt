@@ -2230,20 +2230,7 @@ static uint32_t linSrchThread(PSpart_HWThread_t thrds[], uint32_t numThreads,
     return numThreads;
 }
 
-/**
- * @brief Identify first HW-thread located on a given node
- *
- * Find first HW-thread in the @ref partThrds member of @a task
- * located at node @a node and return its index.
- *
- * @param task Task structure holding the @ref partThrds member to search
- *
- * @param node Node to lookup in @a thrds
- *
- * @return Return the index of the first HW-thread to search for or @a
- * task->partThrdsSize in case no HW-thread for @a node was found
-*/
-static uint32_t findPartThread(PStask_t *task, PSnodes_ID_t node)
+uint32_t PSIDpart_findThread(PStask_t *task, PSnodes_ID_t node)
 {
     if (task->ascPartThrds) return treeSrchThread(task->partThrds,
 						  task->partThrdsSize, node);
@@ -2371,7 +2358,7 @@ static uint32_t releaseThreads(PSpart_slot_t *slot, uint32_t nSlots,
     printThreadsArray(partThrds, numThrds);
 
     PSnodes_ID_t node = slot->node;
-    uint32_t this = findPartThread(task, node);
+    uint32_t this = PSIDpart_findThread(task, node);
     if (this == numThrds) {
 	PSID_flog("no HW-thread on initial node %d\n", node);
 	return 0;
@@ -2389,7 +2376,7 @@ static uint32_t releaseThreads(PSpart_slot_t *slot, uint32_t nSlots,
 		this = lastThis;
 	    } else {
 		/* neither last nor current this => need to search directly */
-		this = findPartThread(task, node);
+		this = PSIDpart_findThread(task, node);
 		if (this == numThrds) {
 		    PSID_flog("no HW-thread on node %d\n", node);
 		    return 0;

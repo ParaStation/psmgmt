@@ -248,6 +248,21 @@ void sendRequestLists(PStask_ID_t requester, PSpart_list_t opt);
 void PSIDpart_register(PStask_t *task, PSpart_HWThread_t *threads, uint32_t num);
 
 /**
+ * @brief Identify first HW-thread located on a given node
+ *
+ * Find first HW-thread in the @ref partThrds member of @a task
+ * located at node @a node and return its index.
+ *
+ * @param task Task structure holding the @ref partThrds member to search
+ *
+ * @param node Node to lookup in @a thrds
+ *
+ * @return Return the index of the first HW-thread to search for or @a
+ * task->partThrdsSize in case no HW-thread for @a node was found
+*/
+uint32_t PSIDpart_findThread(PStask_t *task, PSnodes_ID_t node);
+
+/**
  * @brief Send reservation's nodelist
  *
  * Send the nodelist of the reservation with ID @a resID belonging to
