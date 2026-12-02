@@ -424,37 +424,31 @@ static int handleGetReservation(void *res)
 
     logSlots(__func__, r->slots, r->nSlots);
 
-    size_t usedThreads = 0;
-    size_t slotsThreads = 0;
-    size_t firstThread = 0;
+    uint32_t usedThreads = 0;
+    uint32_t slotsThreads = 0;
+    uint32_t firstThread = 0;
     PSnodes_ID_t thisNode = -1;
 
     /* mark used threads in task */
     for (uint32_t s = 0; s < r->nSlots; s++) {
 	/* find first entry in partition threads array matching node */
 	if (r->slots[s].node != thisNode) {
-	    size_t i, t;
-	    for (t = firstThread, i = 0; i < task->partThrdsSize;
-		 t = (t + 1) % task->partThrdsSize, i++) {
-		if (task->partThrds[t].node == r->slots[s].node) {
-		    firstThread = t;
-		    break;
-		}
-	    }
-	    if (i == task->partThrdsSize) {
-		flog("node not found: node %hu\n", r->slots[s].node);
+	    firstThread = PSIDpart_findThread(task, r->slots[s].node);
+	    if (firstThread == task->partThrdsSize) {
+		flog("node %u not found\n", r->slots[s].node);
 		continue;
 	    }
 	    thisNode = r->slots[s].node;
 	}
 
-	for (ssize_t cpu = 0; cpu < PSIDnodes_getNumThrds(thisNode); cpu++) {
+	for (short cpu = 0; cpu < PSIDnodes_getNumThrds(thisNode); cpu++) {
 	    if (!PSCPU_isSet(r->slots[s].CPUset, cpu)) continue;
 
-	    /* find matching entry in partition threads array */
+	    /* find and update matching entry in partition threads array */
 	    bool found = false;
-	    for (size_t t = firstThread; t < task->partThrdsSize; t++) {
+	    for (uint32_t t = firstThread; t < task->partThrdsSize; t++) {
 		PSpart_HWThread_t *thread = &(task->partThrds[t]);
+		if (thread->node != thisNode) break;
 		if (thread->id == cpu) {
 		    /* increase number of used threads
 		     * only if this threads was unused before */
@@ -466,15 +460,14 @@ static int handleGetReservation(void *res)
 		}
 	    }
 	    if (!found) {
-		flog("hardware thread not found: node %hu cpu %zd\n",
-		     r->slots[s].node, cpu);
+		flog("no hardware thread for node %u cpu %d\n", thisNode, cpu);
 	    }
 	}
     }
 
     task->usedThreads += usedThreads;
 
-    fdbg(PSSLURM_LOG_PART, "slotsThreads %zu usedThreads %d (+%zu)"
+    fdbg(PSSLURM_LOG_PART, "slotsThreads %u usedThreads %d (+%u)"
 	 " firstRank %d\n", slotsThreads, task->usedThreads, usedThreads,
 	 r->firstRank);
 
