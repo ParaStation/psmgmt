@@ -108,7 +108,18 @@ const char *msgType2String(int type)
 	typeentry(REQUEST_UPDATE_JOB_MEM);
 	typeentry(RESPONSE_UPDATE_JOB_MEM);
 	typeentry(REQUEST_STEPMGR_RESIZE_KILL_STEPS);
+	typeentry(REQUEST_AUTH_TOKEN);
+	typeentry(RESPONSE_AUTH_TOKEN);
+	typeentry(REQUEST_KILL_JOBS);
+	typeentry(RESPONSE_KILL_JOBS);
 	typeentry(REQUEST_STEPS_DRAINED_SUBSCRIBE);
+	typeentry(SRUN_PING);
+	typeentry(SRUN_USER_MSG);
+	typeentry(SRUN_EXEC);
+	typeentry(SRUN_STEP_MISSING);
+	typeentry(SRUN_REQUEST_SUSPEND);
+	typeentry(SRUN_STEP_SIGNAL);
+	typeentry(SRUN_NET_FORWARD);
 	typeentry(SRUN_STEPS_DRAINED);
     }
 
