@@ -2884,7 +2884,8 @@ static bool unpackReqLaunchTasks(Slurm_Msg_t *sMsg)
     /* debug mask */
     getUint16(data, &debug);
 
-    /* switch plugin, does not add anything when using "switch/none" */
+    /* switch plugin, does not add anything when using "switch/none"
+     * (only true for protocol versions 24.05 and below) */
 
     /* spank options magic tag */
     char *jobOptTag = getStringM(data);
