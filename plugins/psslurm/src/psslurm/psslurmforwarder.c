@@ -1489,17 +1489,15 @@ static int stepForwarderLoop(Forwarder_Data_t *fwdata)
 	Selector_register(fwdata->plgOut[0], handleUserOE, fwdata);
 	close(fwdata->plgOut[1]);
     } else {
+	/* listen on our side and close child side file descriptors of pipes */
 	if (fwdata->plgOut[0] > -1) {
 	    Selector_register(fwdata->plgOut[0], handleUserOE, fwdata);
+	    close(fwdata->plgOut[1]);
 	}
 	if (fwdata->plgErr[0] > -1) {
 	    Selector_register(fwdata->plgErr[0], handleUserOE, fwdata);
+	    close(fwdata->plgErr[1]);
 	}
-
-	/* close child side file descriptors */
-	// @todo what about IO_SRUN_RANK ?
-	if (step->stdOutOpt == IO_SRUN) close(fwdata->plgOut[1]);
-	if (step->stdErrOpt == IO_SRUN) close(fwdata->plgErr[1]);
 	close(fwdata->plgIn[0]);
     }
 
