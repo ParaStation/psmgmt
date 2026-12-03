@@ -664,6 +664,19 @@ char *IO_replaceJobSymbols(Job_t *job, char *path)
 			  job->arrayJobId, job->arrayTaskId, 0, path, jobname);
 }
 
+/**
+ * @brief Prepend @a cwd to a relative @a path
+ *
+ * A path starting with '/' or '.' is returned unchanged.
+ * Any other path is freed and a new allocated "cwd/path" string
+ * is returned. The caller is responsible to free the result.
+ *
+ * @param cwd Directory prepended to a relative path
+ *
+ * @param path Path to consume
+ *
+ * @return Caller-owned path
+ */
 static char *addCwd(char *cwd, char *path)
 {
     if (path[0] == '/' || path[0] == '.') return path;
@@ -705,9 +718,8 @@ bool IO_redirectRank(Step_t *step, int rank)
 {
     /* redirect stdin */
     if (step->stdInOpt == IO_RANK_FILE) {
-	char *mangledIn = IO_replaceStepSymbols(step, rank, step->stdIn);
-	char *inFile = addCwd(step->cwd, mangledIn);
-	free(mangledIn);
+	char *inFile = addCwd(step->cwd,
+			      IO_replaceStepSymbols(step, rank, step->stdIn));
 
 	int fd = open(inFile, O_RDONLY);
 	if (fd == -1) {
@@ -844,9 +856,7 @@ void IO_initJobFilenames(Forwarder_Data_t *fwdata)
     if (!strlen(job->stdIn)) {
 	inFile = ustrdup("/dev/null");
     } else {
-	char *mangledIn = IO_replaceJobSymbols(job, job->stdIn);
-	inFile = addCwd(job->cwd, mangledIn);
-	free(mangledIn);
+	inFile = addCwd(job->cwd, IO_replaceJobSymbols(job, job->stdIn));
     }
     ufree(job->stdIn);
     job->stdIn = inFile;
@@ -854,24 +864,18 @@ void IO_initJobFilenames(Forwarder_Data_t *fwdata)
     /* stdout */
     char *outFile;
     if (strlen(job->stdOut)) {
-	char *mangledOut = IO_replaceJobSymbols(job, job->stdOut);
-	outFile = addCwd(job->cwd, mangledOut);
-	free(mangledOut);
+	outFile = addCwd(job->cwd, IO_replaceJobSymbols(job, job->stdOut));
     } else {
 	char *defOutName = (job->arrayTaskId != NO_VAL) ?
-	    "slurm-%A_%a.out" : "slurm-%j.out";
-	char *mangledOut = IO_replaceJobSymbols(job, defOutName);
-	outFile = addCwd(job->cwd, mangledOut);
-	free(mangledOut);
+			    "slurm-%A_%a.out" : "slurm-%j.out";
+	outFile = addCwd(job->cwd, IO_replaceJobSymbols(job, defOutName));
     }
     ufree(job->stdOut);
     job->stdOut = outFile;
 
     /* stderr */
     if (strlen(job->stdErr)) {
-	char *mangledErr = IO_replaceJobSymbols(job, job->stdErr);
-	char *errFile = addCwd(job->cwd, mangledErr);
-	free(mangledErr);
+	char *errFile = addCwd(job->cwd, IO_replaceJobSymbols(job,job->stdErr));
 	ufree(job->stdErr);
 	job->stdErr = errFile;
      }
@@ -967,9 +971,8 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
     /* stdout */
     if (step->stdOutOpt == IO_NODE_FILE ||
 	(!myNodeID && step->stdOutOpt == IO_GLOBAL_FILE)) {
-	char *mangledOut = IO_replaceStepSymbols(step, 0, step->stdOut);
-	outFile = addCwd(step->cwd, mangledOut);
-	free(mangledOut);
+	outFile = addCwd(step->cwd,
+			 IO_replaceStepSymbols(step, 0, step->stdOut));
 
 	fwdata->plgOut[0] = -1;
 	fwdata->plgOut[1] = openCreate(outFile, flags, ioMode, step->uid,
@@ -986,11 +989,9 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 			       * sizeof(*step->outFDs));
 
 	for (uint32_t i = 0; i < step->globalTaskIdsLen[myNodeID]; i++) {
-	    char *mangledOut =
-		IO_replaceStepSymbols(step, step->globalTaskIds[myNodeID][i],
-				      step->stdOut);
-	    outFile = addCwd(step->cwd, mangledOut);
-	    free(mangledOut);
+	    outFile = addCwd(step->cwd, IO_replaceStepSymbols(step,
+			     step->globalTaskIds[myNodeID][i],
+			     step->stdOut));
 
 	    step->outFDs[i] = openCreate(outFile, flags, ioMode, step->uid,
 					 step->gid);
@@ -1007,9 +1008,8 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
     /* stderr */
     if (step->stdErrOpt == IO_NODE_FILE ||
 	(!myNodeID && step->stdErrOpt == IO_GLOBAL_FILE)) {
-	char *mangledErr = IO_replaceStepSymbols(step, 0, step->stdErr);
-	char *errFile = addCwd(step->cwd, mangledErr);
-	free(mangledErr);
+	char *errFile = addCwd(step->cwd,
+			       IO_replaceStepSymbols(step, 0, step->stdErr));
 
 	fwdata->plgErr[0] = -1;
 	if (outFile && !strcmp(outFile, errFile)) {
@@ -1029,11 +1029,9 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 			       * sizeof(*step->errFDs));
 
 	for (uint32_t i = 0; i < step->globalTaskIdsLen[myNodeID]; i++) {
-	    char *mangledErr =
-		IO_replaceStepSymbols(step, step->globalTaskIds[myNodeID][i],
-				      step->stdErr);
-	    char *errFile = addCwd(step->cwd, mangledErr);
-	    free(mangledErr);
+	    char *errFile = addCwd(step->cwd, IO_replaceStepSymbols(step,
+				   step->globalTaskIds[myNodeID][i],
+				   step->stdErr));
 
 	    step->errFDs[i] = openCreate(errFile, flags, ioMode, step->uid,
 					 step->gid);
@@ -1049,9 +1047,8 @@ void IO_redirectStep(Forwarder_Data_t *fwdata, Step_t *step)
 
     /* stdin */
     if (step->stdInRank == -1 && step->stdIn && strlen(step->stdIn) > 0) {
-	char *mangledIn = IO_replaceStepSymbols(step, 0, step->stdIn);
-	char *inFile = addCwd(step->cwd, mangledIn);
-	free(mangledIn);
+	char *inFile = addCwd(step->cwd,
+			      IO_replaceStepSymbols(step, 0, step->stdIn));
 
 	fwdata->plgIn[1] = -1;
 	fwdata->plgIn[0] = open(inFile, O_RDONLY);
