@@ -1483,7 +1483,7 @@ static int handleSrunPTYMsg(int sock, void *data)
 	return 0;
     }
 
-    if (!step->fwdata) return 0;
+    if (!step->fwdata || step->fwdata->plgOut[0] == -1) return 0;
 
     struct winsize ws = {
 	.ws_row = ntohs(buffer[1]),
@@ -1636,7 +1636,7 @@ int handleSrunIOMsg(int sock, void *stepPtr)
 	    }
 
 	    if (pty) {
-		if (step->leader) PSCio_sendP(fd, buffer, ret);
+		if (step->leader && fd != -1) PSCio_sendP(fd, buffer, ret);
 	    } else {
 		switch (ioh->type) {
 		case SLURM_IO_STDIN:

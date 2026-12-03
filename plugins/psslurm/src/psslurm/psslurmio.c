@@ -1076,6 +1076,8 @@ int handleUserOE(int sock, void *data)
 	fdbg(PSSLURM_LOG_IO, "close sock %i ret %li\n", sock, size);
 	Selector_remove(sock);
 	close(sock);
+	if (sock == fwdata->plgOut[0]) fwdata->plgOut[0] = -1;
+	if (sock == fwdata->plgErr[0]) fwdata->plgErr[0] = -1;
     }
 
     fdbg(PSSLURM_LOG_IO, "sock %i forward %s size %zi\n", sock,
