@@ -641,7 +641,7 @@ static inline const char *strhID(const Head_ID_t *hID, uint32_t packJobid,
 
 const char *Step_strID(const Step_t *step)
 {
-    return strhID(&step->hID, step->packJobid, step->packOffset);
+    return step ? strhID(&step->hID, step->packJobid, step->packOffset) : NULL;
 }
 
 const char *Step_strhID(const Head_ID_t *hID)
